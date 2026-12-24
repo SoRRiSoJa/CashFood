@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+.idea/
+.vscode/
+*.user
+TestResults/
+logs/
+.env
+*.pfx
+# material de origem: a ERS traz dados cadastrais reais da empresa e não vai para o GitHub
+*.doc
+implementacao_cf*.md
+# skills locais (instaladas por desenvolvedor)
+.claude/
+.taste-skill/
