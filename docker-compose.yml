@@ -1,0 +1,62 @@
+name: cashfood
+
+services:
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_DB: cashfood
+      POSTGRES_USER: cashfood
+      POSTGRES_PASSWORD: ${DB_SENHA:?defina DB_SENHA no arquivo .env}
+    ports:
+      - "127.0.0.1:${DB_PORTA:-5433}:5432"
+    volumes:
+      - dados:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cashfood -d cashfood"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      args: { PROJETO: CashFood.API }
+    image: cashfood/api
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ConnectionStrings__CashFood: Host=db;Database=cashfood;Username=cashfood;Password=${DB_SENHA}
+      Jwt__Chave: ${JWT_CHAVE:?defina JWT_CHAVE no arquivo .env}
+      Seed__AdminSenha: ${ADMIN_SENHA:?defina ADMIN_SENHA no arquivo .env}
+      Seed__Demo: ${DEMO:-false}
+      Swagger__Habilitado: ${SWAGGER:-true}
+    ports:
+      - "127.0.0.1:${API_PORTA:-5180}:8080"
+    healthcheck:
+      # A imagem aspnet não traz curl; o bash abre a conexão direto.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q Healthy <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      args: { PROJETO: CashFood.Web }
+    image: cashfood/web
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      Api__Url: http://api:8080
+      Chaves__Pasta: /chaves
+    ports:
+      - "${WEB_PORTA:-5190}:8080"
+    volumes:
+      - chaves:/chaves
+    restart: unless-stopped
+
+volumes:
+  dados:
+  chaves:
