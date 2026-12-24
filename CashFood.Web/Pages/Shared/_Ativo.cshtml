@@ -1,0 +1,2 @@
+@model (long Id, bool Ativo)
+<form method="post" asp-page-handler="Ativo"><input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="ativo" value="@(Model.Ativo ? "false" : "true")"><button class="ligacao">@(Model.Ativo ? "Inativar" : "Reativar")</button></form>

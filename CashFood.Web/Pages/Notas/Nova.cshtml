@@ -1,0 +1,43 @@
+@page
+@model NovaNotaModel
+@{
+    ViewData["Title"] = "Digitar nota";
+    string N(decimal v, string f = "0.####") => v == 0 ? "" : v.ToString(f, Formatos.Br);
+    async Task Linha(string i, ItemNotaEntrada x)
+    {
+        <tr data-linha><td><input type="hidden" name="Dados.Itens.Index" value="@i"><select name="Dados.Itens[@i].ProdutoId" aria-label="Produto" required><option value="">Escolha</option>@foreach (var p in Model.Produtos) { <option value="@p.Id" selected="@(p.Id == x.ProdutoId)">@p.Descricao (@p.UnidadeMedida.Rotulo())</option> }</select></td>
+        <td><input name="Dados.Itens[@i].UnidadeCompra" value="@x.UnidadeCompra" maxlength="10" aria-label="Unidade de compra" required></td>
+        <td><input name="Dados.Itens[@i].QuantidadeCompra" value="@N(x.QuantidadeCompra)" inputmode="decimal" aria-label="Quantidade comprada" required></td>
+        <td><input name="Dados.Itens[@i].QuantidadeRecebida" value="@N(x.QuantidadeRecebida)" inputmode="decimal" aria-label="Quantidade recebida" placeholder="igual"></td>
+        <td><input name="Dados.Itens[@i].QtdeEmbalagem" value="@N(x.QtdeEmbalagem)" inputmode="decimal" aria-label="Unidades de estoque por unidade de compra" required></td>
+        <td><input name="Dados.Itens[@i].PrecoCompra" value="@N(x.PrecoCompra)" inputmode="decimal" aria-label="Preço" required></td>
+        <td><input name="Dados.Itens[@i].ValorIpi" value="@N(x.ValorIpi)" inputmode="decimal" aria-label="IPI"></td>
+        <td><input name="Dados.Itens[@i].ValorIcmsSubst" value="@N(x.ValorIcmsSubst)" inputmode="decimal" aria-label="ICMS ST"></td>
+        <td><input name="Dados.Itens[@i].OutrasDespesas" value="@N(x.OutrasDespesas)" inputmode="decimal" aria-label="Outras despesas"></td>
+        <td><input name="Dados.Itens[@i].Desconto" value="@N(x.Desconto)" inputmode="decimal" aria-label="Desconto"></td>
+        <td><button type="button" class="ligacao perigo" data-remover>Remover</button></td></tr>
+        await Task.CompletedTask;
+    }
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Notas">Notas de entrada</a></p><h1>Digitar nota</h1><p>Para compras sem XML. Com o arquivo da NF-e, <a href="/Notas">importe</a>.</p></div></header>
+<form method="post">
+    <partial name="_Erros" />
+    <input type="hidden" asp-for="Dados.Chave">
+    <section class="bloco"><h2>Nota</h2><div class="campos">
+        <campo asp-for="Dados.FornecedorId" rotulo="Fornecedor" obrigatorio="true" opcoes="Model.Fornecedores" vazio="Escolha" />
+        <campo asp-for="Dados.NumeroNota" rotulo="Número" obrigatorio="true" /><campo asp-for="Dados.Serie" rotulo="Série" obrigatorio="true" />
+        <campo asp-for="Dados.DataPedido" rotulo="Data do pedido" /><campo asp-for="Dados.DataNota" rotulo="Data da nota" obrigatorio="true" /><campo asp-for="Dados.DataRecebimento" rotulo="Data de recebimento" obrigatorio="true" />
+        <campo asp-for="Dados.BaseCalculoIcms" rotulo="Base do ICMS" /><campo asp-for="Dados.ValorIcms" rotulo="Valor do ICMS" /><campo asp-for="Dados.BaseIcmsSubst" rotulo="Base do ICMS ST" />
+    </div></section>
+    <section class="bloco" data-editor><h2>Produtos</h2><p>"Contém" é quantas unidades de estoque vêm em cada unidade de compra: caixa com 12 garrafas, 12. IPI, ST, despesas e desconto são totais da linha.</p>
+        <div class="rolagem"><table class="tabela edicao larga"><thead><tr><th>Produto</th><th>Unid.</th><th>Comprado</th><th>Recebido</th><th>Contém</th><th>Preço</th><th>IPI</th><th>ST</th><th>Outras</th><th>Desconto</th><th></th></tr></thead>
+        <tbody data-linhas>@for (var n = 0; n < Model.Dados.Itens.Count; n++) { await Linha(n.ToString(), Model.Dados.Itens[n]); }</tbody></table></div>
+        <template data-modelo>@{ await Linha("__i__", NovaNotaModel.ItemVazio); }</template><button type="button" class="botao" data-adicionar>Adicionar produto</button></section>
+    <section class="bloco" data-editor><h2>Pagamento</h2><div class="campos"><campo asp-for="Dados.MeioPagamentoId" rotulo="Forma de pagamento" obrigatorio="true" opcoes="Model.Meios" vazio="Escolha" /></div>
+        <p>O total é dividido igualmente entre os vencimentos.</p>
+        <table class="tabela edicao curta"><thead><tr><th>Vencimento</th><th></th></tr></thead><tbody data-linhas>@for (var n = 0; n < Model.Dados.Vencimentos.Count; n++) { <tr data-linha><td><input type="hidden" name="Dados.Vencimentos.Index" value="@n"><input type="date" name="Dados.Vencimentos[@n]" value="@Model.Dados.Vencimentos[n].ToString("yyyy-MM-dd")" aria-label="Vencimento" required></td><td><button type="button" class="ligacao perigo" data-remover>Remover</button></td></tr> }</tbody></table>
+        <template data-modelo><tr data-linha><td><input type="hidden" name="Dados.Vencimentos.Index" value="__i__"><input type="date" name="Dados.Vencimentos[__i__]" aria-label="Vencimento" required></td><td><button type="button" class="ligacao perigo" data-remover>Remover</button></td></tr></template>
+        <button type="button" class="botao" data-adicionar>Adicionar vencimento</button>
+        <campo asp-for="Dados.Observacao" rotulo="Observação" /></section>
+    <div class="acoes fixas"><a class="botao" href="/Notas">Voltar</a><button class="botao principal">Lançar nota</button></div>
+</form>

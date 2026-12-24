@@ -1,0 +1,15 @@
+@page
+@model RankingModel
+@{
+    ViewData["Title"] = "Ranking de produtos";
+    decimal Medida(RankingProduto p) => Model.Ordem switch { OrdemRanking.FATURAMENTO => p.Faturamento, OrdemRanking.MARGEM => p.Faturamento - p.Custo, _ => p.Quantidade };
+    var maior = Model.Produtos.Select(Medida).DefaultIfEmpty(1).Max();
+}
+<header class="cabecalho"><h1>Ranking de produtos</h1></header>
+<form method="get" class="filtros"><campo asp-for="De" rotulo="De" obrigatorio="true" classe="filtro" /><campo asp-for="Ate" rotulo="Até" obrigatorio="true" classe="filtro" />
+    <div class="campo filtro"><label for="ordem">Ordenar por</label><select id="ordem" name="ordem">@foreach (var (v, t) in new[] { ("QUANTIDADE", "Quantidade"), ("FATURAMENTO", "Faturamento"), ("MARGEM", "Margem em reais") }) { <option value="@v" selected="@(v == Model.Ordem.ToString())">@t</option> }</select></div><button class="botao">Ver período</button></form>
+@if (Model.Falha is not null) { <p class="aviso falha" role="alert">@Model.Falha</p> }
+@if (Model.Produtos.Count == 0) { <p class="vazio">Nenhuma venda no período.</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th class="n">#</th><th>Produto</th><th>Grupo</th><th><span class="so-leitor">Proporção</span></th><th class="n">Quantidade</th><th class="n">Faturamento</th><th class="n">Margem</th><th class="n">CMV</th></tr></thead><tbody>
+@foreach (var (p, i) in Model.Produtos.Select((p, i) => (p, i))) { <tr><td class="n">@(i + 1)</td><td>@p.Produto</td><td>@p.Grupo</td><td class="proporcao"><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="@Math.Max(maior > 0 ? Medida(p) / maior * 100 : 0, 0).ToString("0.#", CultureInfo.InvariantCulture)" height="8"/></svg></td><td class="n">@p.Quantidade.Qtd()</td><td class="n">@p.Faturamento.Moeda()</td><td class="n">@((p.Faturamento - p.Custo).Moeda())</td><td class="n">@(p.Faturamento > 0 ? (p.Custo / p.Faturamento * 100).Pct() : "–")</td></tr> }</tbody></table></div> }

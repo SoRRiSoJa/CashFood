@@ -1,0 +1,22 @@
+@page
+@model EstoqueModel
+@{ ViewData["Title"] = "Saldos e ajustes"; }
+<header class="cabecalho"><h1>Saldos e ajustes</h1><a class="botao principal" href="/Notas">Dar entrada por nota</a></header>
+<form method="get" class="filtros">
+    <campo asp-for="Busca" rotulo="Nome ou código" tipo="search" classe="filtro" />
+    <campo asp-for="Baixo" rotulo="Só abaixo do mínimo" classe="filtro" />
+    <button class="botao">Filtrar</button>
+</form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">@(Model.Baixo ? "Nada abaixo do mínimo." : "Nenhum produto encontrado.")</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th>Produto</th><th>Tipo</th><th class="n">Saldo</th><th class="n">Mínimo</th><th class="n">Custo médio</th><th class="n">Valor em estoque</th><th></th></tr></thead>
+<tbody>@foreach (var p in Model.Lista.Itens) { <tr><td><a href="/Estoque/Movimentos?produto=@p.Id">@p.Descricao</a></td><td>@p.Tipo.Rotulo()</td>
+    <td class="n @(p.EstoqueAtual < p.EstoqueMinimo ? "alerta" : "")">@p.EstoqueAtual.Qtd() @p.UnidadeMedida.Rotulo()</td><td class="n">@p.EstoqueMinimo.Qtd()</td><td class="n">@p.PrecoCusto.Custo()</td><td class="n">@((p.EstoqueAtual * p.PrecoCusto).Moeda())</td>
+    <td><button type="button" class="ligacao" data-ajustar="@p.Id" data-produto="@p.Descricao" data-saldo="@p.EstoqueAtual.ToString("0.####", Formatos.Br)" data-un="@p.UnidadeMedida.Rotulo()">Ajustar</button></td></tr> }</tbody></table></div>
+<partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" /> }
+<dialog id="dlg-ajuste" aria-labelledby="t-ajuste"><form method="post" asp-page-handler="Ajustar">
+    <h2 id="t-ajuste">Ajustar saldo</h2><p data-texto></p>
+    <input type="hidden" name="produtoId"><input type="hidden" name="volta" value="@(HttpContext.Request.Path + HttpContext.Request.QueryString)">
+    <div class="campo"><label for="novoSaldo">Quantidade contada</label><input id="novoSaldo" name="novoSaldo" inputmode="decimal" required></div>
+    <div class="campo"><label for="motivo">Motivo</label><input id="motivo" name="motivo" required minlength="3" maxlength="180" placeholder="Perda, quebra, inventário"></div>
+    <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Gravar ajuste</button></div></form></dialog>

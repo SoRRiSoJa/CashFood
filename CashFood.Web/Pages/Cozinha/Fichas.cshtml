@@ -1,0 +1,34 @@
+@page
+@model FichasModel
+@{ ViewData["Title"] = "Fichas técnicas"; }
+<header class="cabecalho"><div><h1>Fichas técnicas</h1><p>Custo recalculado sempre que um ingrediente muda de preço. Meta de CMV: @Model.CmvAlvo.Pct()</p></div>
+    <div class="acoes"><a class="botao" href="/Produtos/Editar?tipo=PRE_PREPARO">Novo pré-preparo</a><a class="botao principal" href="/Produtos/Editar?tipo=FICHA_TECNICA">Novo prato</a></div></header>
+<form method="get" class="filtros">
+    <campo asp-for="Busca" rotulo="Nome ou código" tipo="search" classe="filtro" />
+    <campo asp-for="Tipo" rotulo="Tipo" opcoes="PaginaBase.OpcoesEnum(TipoProduto.PRE_PREPARO, TipoProduto.FICHA_TECNICA)" vazio="Todos" classe="filtro" />
+    <button class="botao">Filtrar</button>
+</form>
+@if (Model.Lista.Count == 0) { <p class="vazio">Nenhuma ficha encontrada.</p> }
+@foreach (var grupo in Model.Lista.GroupBy(f => f.Tipo).OrderByDescending(g => g.Key))
+{
+    var prato = grupo.Key == TipoProduto.FICHA_TECNICA;
+    <h2>@(prato ? "Pratos e porções" : "Pré-preparos")</h2>
+    <div class="rolagem"><table class="tabela">
+        <thead><tr><th>Produto</th><th class="n">Itens</th><th class="n">Rende</th><th class="n">Custo da receita</th><th class="n">Custo por unidade</th>@if (prato) { <th class="n">Venda</th><th class="n">CMV</th> }</tr></thead>
+        <tbody>
+        @foreach (var f in grupo)
+        {
+            var custo = f is { CustoTotal: { } t, Rendimento: > 0 } ? t / f.Rendimento : null;
+            var cmv = custo is { } cu && f.PrecoVenda > 0 ? cu / f.PrecoVenda * 100 : (decimal?)null;
+            <tr>
+                <td><a href="/Cozinha/Ficha/@f.ProdutoId">@f.Produto</a>@if (f.Versao is null) { <span class="alerta">sem ficha</span> }</td>
+                <td class="n">@f.Itens</td>
+                <td class="n">@(f.Rendimento is { } r ? $"{r.Qtd()} {f.Unidade.Rotulo()}" : "–")</td>
+                <td class="n">@f.CustoTotal.Moeda()</td>
+                <td class="n">@(custo is { } c ? $"{c.Custo()}/{f.Unidade.Rotulo()}" : "–")</td>
+                @if (prato) { <td class="n">@f.PrecoVenda.Moeda()</td><td class="n @(cmv > Model.CmvAlvo ? "alerta" : "")">@cmv.Pct()</td> }
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}

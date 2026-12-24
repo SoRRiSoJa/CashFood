@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../CashFood.Application/CashFood.Application.csproj" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../Sql/**/*.sql" LogicalName="Sql/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,40 @@
+@page "{id:long?}"
+@model ProdutoEditarModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Novo produto" : Model.Dados.Descricao;
+    var composto = Model.Dados.Tipo is TipoProduto.FICHA_TECNICA or TipoProduto.PRE_PREPARO;
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Produtos">Produtos</a></p><h1>@ViewData["Title"]</h1></div>
+@if (Model.Id is not null && (composto || Model.Dados.Tipo == TipoProduto.COMBO)) { <a class="botao" href="@(composto ? "/Cozinha/Ficha/" : "/Cozinha/Combo/")@Model.Id">@(composto ? "Ficha técnica" : "Etapas do combo")</a> }
+</header>
+<form method="post" class="formulario">
+    <partial name="_Erros" />
+    <input type="hidden" asp-for="Dados.Id">
+    <section class="bloco"><h2>Produto</h2><div class="campos">
+        <campo asp-for="Dados.Descricao" rotulo="Descrição" obrigatorio="true" classe="largo" ctl-maxlength="120" />
+        <campo asp-for="Dados.Tipo" rotulo="Tipo" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<TipoProduto>()" ajuda="Insumo e mercadoria são comprados; pré-preparo é produzido e estocado; ficha técnica é montada na hora; combo reúne outros." />
+        <campo asp-for="Dados.GrupoId" rotulo="Grupo" obrigatorio="true" opcoes="Model.Grupos" vazio="Escolha" />
+        <campo asp-for="Dados.UnidadeMedida" rotulo="Unidade de estoque" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<UnidadeMedida>()" />
+        <campo asp-for="Dados.CodigoReferencia" rotulo="Código" ajuda="Em branco, o sistema numera." />
+        <campo asp-for="Dados.Gtin" rotulo="Código de barras (GTIN)" />
+        <campo asp-for="Dados.Ativo" rotulo="Ativo" />
+    </div></section>
+    <section class="bloco"><h2>Preço e estoque</h2><div class="campos">
+        <campo asp-for="Dados.PrecoVenda" rotulo="Preço de venda" />
+        <campo asp-for="Dados.PrecoCusto" rotulo="Custo por unidade de estoque" ajuda="@(composto || Model.Dados.Tipo == TipoProduto.COMBO ? "Calculado pela composição." : "Atualizado pela média ponderada a cada compra.")" />
+        <campo asp-for="Dados.EstoqueMinimo" rotulo="Estoque mínimo" />
+        <campo asp-for="Dados.QtdeEmbalagem" rotulo="Unidades por embalagem de compra" obrigatorio="true" ajuda="Caixa com 12 garrafas: 12." />
+        @if (Model.Id is not null) { <div class="campo"><span class="rotulo">Saldo atual</span><p>@Model.Dados.EstoqueAtual.Qtd() @Model.Dados.UnidadeMedida.Rotulo(). <a href="/Estoque?busca=@Uri.EscapeDataString(Model.Dados.Descricao)">Ajustar</a></p></div> }
+        else { <campo asp-for="Dados.EstoqueAtual" rotulo="Saldo inicial" /> }
+    </div></section>
+    <details class="bloco" open="@(ViewData.ModelState.Any(m => m.Key.Contains("Tributacao") && m.Value!.Errors.Count > 0))"><summary>Tributação</summary><div class="campos">
+        <campo asp-for="Dados.Tributacao.SituacaoTributaria" rotulo="Situação tributária" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<SituacaoTributaria>()" />
+        <campo asp-for="Dados.Ncm" rotulo="NCM" /><campo asp-for="Dados.Tributacao.Cest" rotulo="CEST" /><campo asp-for="Dados.Tributacao.Cfop" rotulo="CFOP" />
+        <campo asp-for="Dados.Tributacao.Csosn" rotulo="CSOSN" /><campo asp-for="Dados.Tributacao.AliquotaCsosn" rotulo="Alíquota CSOSN (%)" />
+        <campo asp-for="Dados.Tributacao.AliquotaIcms" rotulo="Alíquota ICMS (%)" />
+        <campo asp-for="Dados.Tributacao.CstPis" rotulo="CST PIS" /><campo asp-for="Dados.Tributacao.PercentualPis" rotulo="PIS (%)" />
+        <campo asp-for="Dados.Tributacao.CstCofins" rotulo="CST COFINS" /><campo asp-for="Dados.Tributacao.PercentualCofins" rotulo="COFINS (%)" />
+        <campo asp-for="Dados.Tributacao.AliquotaFederal" rotulo="Carga federal (%)" /><campo asp-for="Dados.Tributacao.AliquotaEstadual" rotulo="Carga estadual (%)" /><campo asp-for="Dados.Tributacao.AliquotaMunicipal" rotulo="Carga municipal (%)" />
+    </div></details>
+    <div class="acoes fixas"><a class="botao" href="/Produtos">Voltar</a><button class="botao principal">Salvar produto</button></div>
+</form>

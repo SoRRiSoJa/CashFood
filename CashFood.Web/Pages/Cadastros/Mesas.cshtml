@@ -1,0 +1,7 @@
+@page
+@model MesasModel
+@{ ViewData["Title"] = "Mesas"; }
+<header class="cabecalho"><h1>Mesas</h1></header>
+<div class="lado"><div class="rolagem"><table class="tabela"><thead><tr><th>Mesa</th><th class="n">Lugares</th><th></th></tr></thead><tbody>@foreach (var m in Model.Lista) { <tr class="@(m.Ativo ? "" : "apagado")"><td><a href="?id=@m.Id">Mesa @m.Numero</a></td><td class="n">@m.Capacidade</td><td><partial name="_Ativo" model="(m.Id, m.Ativo)" /></td></tr> }</tbody></table></div>
+<form method="post" class="bloco"><h2>@(Model.Dados.Id is null ? "Nova mesa" : "Alterar mesa")</h2><partial name="_Erros" /><input type="hidden" asp-for="Dados.Id"><campo asp-for="Dados.Numero" rotulo="Número" obrigatorio="true" /><campo asp-for="Dados.Capacidade" rotulo="Lugares" obrigatorio="true" ajuda="O mapa do salão desenha a mesa com esse número de cadeiras." />
+    <div class="acoes">@if (Model.Dados.Id is not null) { <a class="botao" href="/Cadastros/Mesas">Voltar</a> }<button class="botao principal">Salvar mesa</button></div></form></div>

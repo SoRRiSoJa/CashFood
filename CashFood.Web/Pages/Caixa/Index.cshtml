@@ -1,0 +1,98 @@
+@page "{id:long?}"
+@model CaixaModel
+@{
+    var c = Model.Caixa;
+    ViewData["Title"] = Model.Id is null ? "Caixa" : $"Caixa {Model.Id}";
+    var aberto = c?.Caixa.Status == "ABERTO";
+    string Situacao(string s) => s switch { "ABERTO" => "Aberto", "FECHADO" => "Fechado", _ => "Conferido" };
+}
+<header class="cabecalho">
+    <div>
+        @if (Model.Id is not null) { <p class="volta"><a href="/Caixa">Caixa</a></p> }
+        <h1>@(Model.Id is null ? "Caixa" : $"Turno de {c!.Caixa.AbertoEm.DataHora()}")</h1>
+        @if (c is not null) { <p>Aberto por @c.Caixa.Usuario em @c.Caixa.AbertoEm.DataHora()@(c.Caixa.FechadoEm is { } f ? $", fechado em {f.DataHora()}" : "")</p> }
+    </div>
+    @if (aberto)
+    {
+        <div class="acoes">
+            @if (Model.Gerencia) { <button type="button" class="botao" data-dialogo="dlg-suprir">Suprir</button><button type="button" class="botao" data-dialogo="dlg-sangrar">Sangrar</button> }
+            <button type="button" class="botao principal" data-dialogo="dlg-fechar">Fechar caixa</button>
+        </div>
+    }
+    else if (c?.Caixa.Status == "FECHADO" && Model.Gerencia)
+    {
+        <form method="post" asp-page-handler="Conferir" asp-route-id="@c.Caixa.Id"><button class="botao principal">Marcar como conferido</button></form>
+    }
+</header>
+@if (c is null)
+{
+    <section class="bloco estreito">
+        <h2>O caixa está fechado</h2>
+        <p>Conte o troco que está na gaveta e abra o turno. As vendas ficam liberadas em seguida.</p>
+        <form method="post" asp-page-handler="Abrir">
+            <div class="campo"><label for="valor">Troco inicial</label><input id="valor" name="valor" inputmode="decimal" required placeholder="0,00"></div>
+            <button class="botao principal">Abrir caixa</button>
+        </form>
+    </section>
+}
+else
+{
+    <div class="duas">
+        <section class="bloco">
+            <h2>Dinheiro na gaveta</h2>
+            <dl class="totais">
+                <div><dt>Troco inicial</dt><dd>@c.Caixa.ValorInicial.Moeda()</dd></div>
+                <div><dt>Vendas em dinheiro</dt><dd>+ @c.Recebimentos.Where(r => r.Tipo == TipoMeioPagamento.DINHEIRO).Sum(r => r.Total).Moeda()</dd></div>
+                <div><dt>Suprimentos</dt><dd>+ @c.Suprimentos.Moeda()</dd></div>
+                <div><dt>Sangrias</dt><dd>− @c.Sangrias.Moeda()</dd></div>
+                <div class="saldo"><dt>Esperado</dt><dd>@c.DinheiroEsperado.Moeda()</dd></div>
+                @if (c.Caixa.ValorInformado is { } contado)
+                {
+                    <div><dt>Contado</dt><dd>@contado.Moeda()</dd></div>
+                    <div class="@(c.Caixa.Diferenca == 0 ? "" : "falta")"><dt>@(c.Caixa.Diferenca switch { 0 => "Sem diferença", > 0 => "Sobra", _ => "Falta" })</dt><dd>@Math.Abs(c.Caixa.Diferenca ?? 0).Moeda()</dd></div>
+                }
+            </dl>
+        </section>
+        <section class="bloco">
+            <h2>Vendas por forma de pagamento</h2>
+            @if (c.Recebimentos.Count == 0) { <p class="vazio">Nenhum recebimento neste turno.</p> }
+            else
+            {
+                <table class="tabela"><thead><tr><th>Forma</th><th class="n">Pagamentos</th><th class="n">Total</th><th class="n">Taxas</th></tr></thead>
+                    <tbody>@foreach (var r in c.Recebimentos) { <tr><td>@r.MeioPagamento</td><td class="n">@r.Quantidade</td><td class="n">@r.Total.Moeda()</td><td class="n">@r.Taxas.Moeda()</td></tr> }</tbody>
+                    <tfoot><tr><th>Total</th><td class="n">@c.Recebimentos.Sum(r => r.Quantidade)</td><td class="n">@c.TotalRecebido.Moeda()</td><td class="n">@c.Recebimentos.Sum(r => r.Taxas).Moeda()</td></tr></tfoot></table>
+            }
+        </section>
+    </div>
+    @if (c.Movimentos.Count > 0)
+    {
+        <section class="bloco"><h2>Sangrias e suprimentos</h2>
+            <table class="tabela"><thead><tr><th>Hora</th><th>Tipo</th><th>Descrição</th><th>Usuário</th><th class="n">Valor</th></tr></thead>
+            <tbody>@foreach (var m in c.Movimentos) { <tr><td>@m.Data.Hora()</td><td>@m.Tipo.Rotulo()</td><td>@m.Observacao</td><td>@m.Usuario</td><td class="n">@m.Valor.Moeda()</td></tr> }</tbody></table></section>
+    }
+}
+@if (aberto)
+{
+    foreach (var (id, tipo, titulo, texto) in new[] { ("dlg-suprir", "SUPRIMENTO", "Suprir o caixa", "Dinheiro que entra na gaveta sem ser venda, como reforço de troco."), ("dlg-sangrar", "SANGRIA", "Sangrar o caixa", "Dinheiro que sai da gaveta. Gera uma conta a pagar já quitada.") })
+    {
+        <dialog id="@id" aria-labelledby="t-@id"><form method="post" asp-page-handler="Movimentar">
+            <h2 id="t-@id">@titulo</h2><p>@texto</p>
+            <input type="hidden" name="tipo" value="@tipo"><input type="hidden" name="chave" value="@Guid.NewGuid()">
+            <div class="campo"><label for="v-@id">Valor</label><input id="v-@id" name="valor" inputmode="decimal" required></div>
+            <div class="campo"><label for="d-@id">Descrição</label><input id="d-@id" name="descricao" required minlength="3" maxlength="180"></div>
+            <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Registrar</button></div></form></dialog>
+    }
+    <dialog id="dlg-fechar" aria-labelledby="t-fechar"><form method="post" asp-page-handler="Fechar">
+        <h2 id="t-fechar">Fechar caixa</h2>
+        <p>Conte o dinheiro da gaveta e informe o total. O sistema compara com o esperado e registra a diferença.</p>
+        <div class="campo"><label for="contado">Dinheiro contado</label><input id="contado" name="contado" inputmode="decimal" required></div>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Fechar caixa</button></div></form></dialog>
+}
+@if (Model.Historico is { Itens.Count: > 0 } h)
+{
+    <section class="bloco"><h2>Turnos</h2>
+        <table class="tabela"><thead><tr><th>Abertura</th><th>Fechamento</th><th>Usuário</th><th class="n">Esperado</th><th class="n">Contado</th><th class="n">Diferença</th><th>Situação</th></tr></thead>
+        <tbody>@foreach (var x in h.Itens) { <tr><td><a href="/Caixa/@x.Id">@x.AbertoEm.DataHora()</a></td><td>@(x.FechadoEm?.DataHora() ?? "–")</td><td>@x.Usuario</td><td class="n">@x.ValorEsperado.Moeda()</td><td class="n">@x.ValorInformado.Moeda()</td><td class="n">@x.Diferenca.Moeda()</td><td>@Situacao(x.Status)</td></tr> }</tbody></table>
+        <partial name="_Paginas" model="(h.Numero, h.TotalPaginas, h.Total)" />
+    </section>
+}

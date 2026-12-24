@@ -1,0 +1,32 @@
+@page "/Pessoas/{papel:regex(^(clientes|fornecedores|funcionarios)$)}/Editar/{id:long?}"
+@model PessoaEditarModel
+@{
+    ViewData["Title"] = Model.Id is null ? $"Novo {Model.Singular}" : Model.Dados.Nome;
+    var fornecedor = Model.Papel == "fornecedores";
+    async Task Telefone(string i, TelefoneDto t) {
+        <tr data-linha><td><input type="hidden" name="Dados.Telefones.Index" value="@i"><input name="Dados.Telefones[@i].Ddd" value="@t.Ddd" maxlength="2" inputmode="numeric" aria-label="DDD" required></td><td><input name="Dados.Telefones[@i].Numero" value="@t.Numero" inputmode="tel" aria-label="Número" required></td><td><input name="Dados.Telefones[@i].Operadora" value="@t.Operadora" aria-label="Operadora"></td><td><button type="button" class="ligacao perigo" data-remover>Remover</button></td></tr>
+        await Task.CompletedTask;
+    }
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Pessoas/@Model.Papel">@Model.Titulo</a></p><h1>@ViewData["Title"]</h1></div></header>
+<form method="post" class="formulario"><partial name="_Erros" />
+    <section class="bloco"><h2>Dados</h2><div class="campos">
+        <campo asp-for="Dados.Nome" rotulo="@(fornecedor ? "Razão social ou nome" : "Nome completo")" obrigatorio="true" classe="largo" />
+        @if (!Model.Funcionario) { <campo asp-for="Dados.NomeFantasia" rotulo="Nome fantasia" /> }
+        <campo asp-for="Dados.Documento" rotulo="@(Model.Funcionario ? "CPF" : "CPF ou CNPJ")" obrigatorio="@(Model.Funcionario || fornecedor)" />
+        <campo asp-for="Dados.Rg" rotulo="RG" />
+        @if (!Model.Funcionario) { <campo asp-for="Dados.InscricaoEstadual" rotulo="Inscrição estadual" /> }
+        @if (!fornecedor) { <campo asp-for="Dados.DataNascimento" rotulo="Data de nascimento" /><campo asp-for="Dados.Sexo" rotulo="Sexo" opcoes="PaginaBase.OpcoesEnum<Sexo>()" vazio="Não informado" /> }
+        <campo asp-for="Dados.Email" rotulo="E-mail" tipo="email" />
+    </div></section>
+    <section class="bloco"><h2>Endereço</h2><div class="campos">
+        <campo asp-for="Dados.Cep" rotulo="CEP" /><campo asp-for="Dados.Endereco" rotulo="Endereço" /><campo asp-for="Dados.Numero" rotulo="Número" /><campo asp-for="Dados.Complemento" rotulo="Complemento" /><campo asp-for="Dados.Bairro" rotulo="Bairro" />
+        <campo asp-for="Dados.Uf" rotulo="Estado" opcoes="Model.Estados" vazio="Escolha" ctl-data-uf="Dados_CidadeId" /><campo asp-for="Dados.CidadeId" rotulo="Cidade" opcoes="Model.Cidades" vazio="Escolha o estado" />
+    </div></section>
+    <section class="bloco" data-editor><h2>Telefones</h2><table class="tabela edicao"><thead><tr><th>DDD</th><th>Número</th><th>Operadora</th><th></th></tr></thead><tbody data-linhas>@for (var n = 0; n < Model.Dados.Telefones.Count; n++) { await Telefone(n.ToString(), Model.Dados.Telefones[n]); }</tbody></table>
+        <template data-modelo>@{ await Telefone("__i__", new TelefoneDto()); }</template><button type="button" class="botao" data-adicionar>Adicionar telefone</button></section>
+    @if (Model.Funcionario) {
+    <section class="bloco"><h2>Contrato</h2><div class="campos"><campo asp-for="Contrato!.Ctps" rotulo="CTPS" /><campo asp-for="Contrato!.DataAdmissao" rotulo="Admissão" obrigatorio="true" /><campo asp-for="Contrato!.DataDemissao" rotulo="Demissão" /><campo asp-for="Contrato!.SalarioInicial" rotulo="Salário inicial" /><campo asp-for="Contrato!.SalarioAtual" rotulo="Salário atual" /><campo asp-for="Contrato!.ValeRefeicaoDia" rotulo="Vale-refeição por dia" /><campo asp-for="Contrato!.ValeTransporteDia" rotulo="Vale-transporte por dia" /></div></section> }
+    else { <section class="bloco"><campo asp-for="Observacao" rotulo="Observação" linhas="3" /></section> }
+    <div class="acoes fixas"><a class="botao" href="/Pessoas/@Model.Papel">Voltar</a><button class="botao principal">Salvar @Model.Singular</button></div>
+</form>

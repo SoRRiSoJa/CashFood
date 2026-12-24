@@ -1,0 +1,54 @@
+@page
+@model SalaoModel
+@{
+    ViewData["Title"] = "Salão";
+    var livres = Model.Mesas.Count(m => m.Status == StatusMesa.LIVRE);
+}
+<header class="cabecalho">
+    <h1>Salão</h1>
+    <ul class="legenda-mesas" aria-label="Legenda">
+        <li class="livre">Livre</li><li class="ocupada">Ocupada</li><li class="conta_pedida">Conta pedida</li>
+    </ul>
+</header>
+@if (!Model.CaixaAberto)
+{
+    <p class="aviso atencao">O caixa está fechado. <a href="/Caixa">Abra o caixa</a> para atender as mesas.</p>
+}
+@if (Model.Mesas.Count == 0)
+{
+    <p class="vazio">Nenhuma mesa cadastrada. @if (Model.Gerencia) { <a href="/Cadastros/Mesas">Cadastrar mesas</a> }</p>
+}
+<div id="mapa" data-atualizar="20">
+    <p class="resumo-mapa">@livres livres, @(Model.Mesas.Count - livres) ocupadas, @Model.Mesas.Sum(m => m.Total - m.Recebido).Moeda() a receber</p>
+    <div class="mapa">
+        @foreach (var m in Model.Mesas)
+        {
+            if (m.VendaId is { } venda)
+            {
+                <a class="mesa @m.Status.ToString().ToLowerInvariant()" href="/Salao/Mesa/@venda" aria-label="Mesa @m.Numero, @m.Status.Rotulo(), @m.NumeroPax pessoas, @((m.Total - m.Recebido).Moeda())">
+                    @DesenhoMesa.Svg(m.Numero, m.Capacidade, m.NumeroPax ?? 0)
+                    <strong>@((m.Total - m.Recebido).Moeda())</strong>
+                    <span>@(m.Status == StatusMesa.CONTA_PEDIDA ? m.ContaSolicitadaEm!.Value.HaQuanto() is var h && h == "agora" ? "Conta pedida agora" : $"Conta há {h}" : m.AbertaEm!.Value.HaQuanto())@(m.Cliente is null ? "" : $", {m.Cliente.Split(' ')[0]}")</span>
+                </a>
+            }
+            else
+            {
+                <button type="button" class="mesa livre" data-abrir-mesa="@m.MesaId" data-numero="@m.Numero" data-lugares="@m.Capacidade" disabled="@(!Model.CaixaAberto)" aria-label="Abrir mesa @m.Numero, @m.Capacidade lugares">
+                    @DesenhoMesa.Svg(m.Numero, m.Capacidade, 0)
+                    <span>@m.Capacidade lugares</span>
+                </button>
+            }
+        }
+    </div>
+</div>
+<dialog id="abrir-mesa" aria-labelledby="abrir-titulo">
+    <form method="post" asp-page-handler="Abrir">
+        <h2 id="abrir-titulo">Abrir mesa</h2>
+        <input type="hidden" name="mesaId">
+        <div class="campo">
+            <label for="pessoas">Quantas pessoas?</label>
+            <input type="number" id="pessoas" name="pessoas" min="1" max="200" required value="2">
+        </div>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Abrir mesa</button></div>
+    </form>
+</dialog>

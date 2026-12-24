@@ -1,0 +1,15 @@
+@page
+@model MovimentosModel
+@{ ViewData["Title"] = "Movimentos de estoque"; }
+<header class="cabecalho"><h1>Movimentos de estoque</h1></header>
+<form method="get" class="filtros">
+    <campo asp-for="Produto" rotulo="Produto" opcoes="Model.Produtos" vazio="Todos" classe="filtro" />
+    <campo asp-for="Origem" rotulo="Origem" opcoes="PaginaBase.OpcoesEnum<OrigemMovimento>()" vazio="Todas" classe="filtro" />
+    <campo asp-for="De" rotulo="De" classe="filtro" /><campo asp-for="Ate" rotulo="Até" classe="filtro" />
+    <button class="botao">Filtrar</button>
+</form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhum movimento no período.</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th>Quando</th><th>Produto</th><th>Origem</th><th class="n">Quantidade</th><th class="n">Saldo depois</th><th class="n">Custo unitário</th><th>Motivo</th><th>Usuário</th></tr></thead>
+<tbody>@foreach (var m in Model.Lista.Itens) { <tr><td>@m.CriadoEm.DataHora()</td><td>@m.Produto</td><td>@m.Origem.Rotulo()</td><td class="n">@(m.Tipo == TipoMovimentoEstoque.ENTRADA ? "+" : "−") @m.Quantidade.Qtd() @m.Unidade.Rotulo()</td><td class="n">@m.SaldoApos.Qtd()</td><td class="n">@m.CustoUnitario.Custo()</td><td>@m.Motivo</td><td>@m.Usuario</td></tr> }</tbody></table></div>
+<partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" /> }

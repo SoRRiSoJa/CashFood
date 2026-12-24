@@ -1,0 +1,46 @@
+@page "/"
+@model InicioModel
+@{
+    ViewData["Title"] = "Hoje";
+    var t = Model.Painel.Totais;
+    var hoje = Formatos.Hoje;
+    var nomeDia = Formatos.Br.DateTimeFormat.GetDayName(hoje.DayOfWeek);
+    var dias = Model.Painel.UltimosDias;
+}
+<header class="cabecalho">
+    <h1>@(char.ToUpper(nomeDia[0]) + nomeDia[1..]), @hoje.ToString("d 'de' MMMM", Formatos.Br)</h1>
+    <a class="botao principal" href="/Salao">Abrir o salão</a>
+</header>
+
+<div class="hoje">
+    <section class="bloco">
+        <p class="numero">@t.FaturamentoHoje.Moeda()</p>
+        <p>
+            recebidos em @t.VendasHoje @(t.VendasHoje == 1 ? "mesa fechada" : "mesas fechadas") hoje, @t.PessoasHoje @(t.PessoasHoje == 1 ? "pessoa" : "pessoas").
+            @if (t.MediaMesmoDiaSemana > 0)
+            {
+                <text>A média das últimas quatro @(hoje.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? $"{nomeDia}s" : nomeDia.Replace("-feira", "s-feiras")) é @t.MediaMesmoDiaSemana.Moeda() no dia inteiro.</text>
+            }
+        </p>
+        <h2>Faturamento dos últimos 14 dias</h2>
+        <p class="legenda">Em destaque, os dias da semana iguais ao de hoje. Valores em reais.</p>
+        @Graficos.Barras("Faturamento por dia, últimos 14 dias", [.. dias.Select(d => new Barra(d.Dia.ToString("dd/MM"), d.Faturamento,
+            $"{d.Dia.ToString("ddd dd/MM", Formatos.Br)}: {d.Faturamento.Moeda()} em {d.Vendas} mesas", d.Dia.DayOfWeek == hoje.DayOfWeek))])
+        <p><a href="/Relatorios/Faturamento">Ver os números dia a dia</a></p>
+    </section>
+
+    <section class="bloco pendencias">
+        <h2>Agora</h2>
+        <ul>
+            <li><a href="/Salao"><strong>@t.MesasOcupadas de @t.MesasTotal</strong> mesas ocupadas@(t.EmAberto > 0 ? $", {t.EmAberto.Moeda()} a receber" : "")</a></li>
+            @if (t.NotasPendentes > 0) { <li><a href="/Notas"><strong>@t.NotasPendentes</strong> @(t.NotasPendentes == 1 ? "NF-e aguarda" : "NF-e aguardam") conferência</a></li> }
+            @if (t.ProdutosAbaixoMinimo > 0) { <li class="atencao"><a href="/Estoque?baixo=true"><strong>@t.ProdutosAbaixoMinimo</strong> @(t.ProdutosAbaixoMinimo == 1 ? "produto abaixo" : "produtos abaixo") do estoque mínimo</a></li> }
+        </ul>
+        <h2>Contas</h2>
+        <ul>
+            @if (t.PagarVencido > 0) { <li class="atencao"><a href="/Financeiro/Pagar?status=ABERTO&ate=@hoje.AddDays(-1).ToString("yyyy-MM-dd")"><strong>@t.PagarVencido.Moeda()</strong> a pagar já venceram</a></li> }
+            <li><a href="/Financeiro/Pagar?status=ABERTO&de=@hoje.ToString("yyyy-MM-dd")&ate=@hoje.AddDays(7).ToString("yyyy-MM-dd")"><strong>@t.PagarSeteDias.Moeda()</strong> a pagar nos próximos 7 dias</a></li>
+            <li><a href="/Financeiro/Receber?status=ABERTO&ate=@hoje.AddDays(7).ToString("yyyy-MM-dd")"><strong>@t.ReceberSeteDias.Moeda()</strong> a receber até @hoje.AddDays(7).ToString("dd/MM")</a></li>
+        </ul>
+    </section>
+</div>

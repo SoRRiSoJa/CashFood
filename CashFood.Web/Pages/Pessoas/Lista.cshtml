@@ -1,0 +1,10 @@
+@page "/Pessoas/{papel:regex(^(clientes|fornecedores|funcionarios)$)}"
+@model PessoasModel
+@{ ViewData["Title"] = Model.Titulo; }
+<header class="cabecalho"><h1>@Model.Titulo</h1><a class="botao principal" href="/Pessoas/@Model.Papel/Editar">Novo @Model.Singular</a></header>
+<form method="get" class="filtros"><campo asp-for="Busca" rotulo="Nome, documento ou telefone" tipo="search" classe="filtro" /><campo asp-for="Inativos" rotulo="Incluir inativos" classe="filtro" /><button class="botao">Filtrar</button></form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhum cadastro encontrado.</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th>Nome</th><th>Documento</th><th>Telefone</th><th>E-mail</th><th>Cidade</th><th></th></tr></thead>
+<tbody>@foreach (var p in Model.Lista.Itens) { <tr class="@(p.Ativo ? "" : "apagado")"><td><a href="/Pessoas/@Model.Papel/Editar/@p.Id">@p.Nome</a>@if (p.NomeFantasia is not null) { <small>@p.NomeFantasia</small> }</td><td>@Formatos.MascararDocumento(p.Documento)</td><td>@p.Telefone</td><td>@p.Email</td><td>@p.Cidade</td><td>@if (Model.Gerencia) { <partial name="_Ativo" model="(p.Id, p.Ativo)" /> }</td></tr> }</tbody></table></div>
+<partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" /> }

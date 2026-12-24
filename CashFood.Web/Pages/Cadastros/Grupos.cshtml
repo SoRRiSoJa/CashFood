@@ -1,0 +1,12 @@
+@page
+@model GruposModel
+@{ ViewData["Title"] = "Grupos e categorias"; }
+<header class="cabecalho"><div><h1>Grupos e categorias</h1><p>Os grupos organizam o cardápio na tela da mesa. As categorias juntam os grupos.</p></div></header>
+<div class="duas">
+<section class="bloco"><h2>Grupos</h2><ul class="edita">@foreach (var g in Model.Grupos) { <li>
+    <form method="post" asp-page-handler="Grupo" class="linha"><input type="hidden" name="id" value="@g.Id"><input name="descricao" value="@g.Descricao" aria-label="Grupo" required maxlength="80"><select name="categoriaId" aria-label="Categoria de @g.Descricao">@foreach (var c in Model.Categorias) { <option value="@c.Id" selected="@(c.Id == g.CategoriaId)">@c.Nome</option> }</select><button class="ligacao">Salvar</button></form>
+    @if (g.Produtos == 0) { <form method="post" asp-page-handler="ExcluirGrupo"><input type="hidden" name="id" value="@g.Id"><button class="ligacao perigo" data-confirmar="Excluir o grupo @g.Descricao?">Excluir</button></form> } else { <span class="conta">@g.Produtos @(g.Produtos == 1 ? "produto" : "produtos")</span> }</li> }</ul>
+    <form method="post" asp-page-handler="Grupo" class="linha novo"><div class="campo"><label for="ng">Novo grupo</label><input id="ng" name="descricao" required maxlength="80"></div><div class="campo"><label for="nc">Categoria</label><select id="nc" name="categoriaId" required>@foreach (var c in Model.Categorias) { <option value="@c.Id">@c.Nome</option> }</select></div><button class="botao">Criar grupo</button></form></section>
+<section class="bloco"><h2>Categorias</h2><ul class="edita">@foreach (var c in Model.Categorias) { <li><form method="post" asp-page-handler="Categoria" class="linha"><input type="hidden" name="id" value="@c.Id"><input name="descricao" value="@c.Nome" aria-label="Categoria" required maxlength="80"><button class="ligacao">Salvar</button></form>
+    @if (Model.Grupos.All(g => g.CategoriaId != c.Id)) { <form method="post" asp-page-handler="ExcluirCategoria"><input type="hidden" name="id" value="@c.Id"><button class="ligacao perigo" data-confirmar="Excluir a categoria @c.Nome?">Excluir</button></form> }</li> }</ul>
+    <form method="post" asp-page-handler="Categoria" class="linha novo"><div class="campo"><label for="ncat">Nova categoria</label><input id="ncat" name="descricao" required maxlength="80"></div><button class="botao">Criar categoria</button></form></section></div>

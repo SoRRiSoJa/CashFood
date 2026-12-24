@@ -1,0 +1,98 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using CashFood.Application.Seguranca;
+using CashFood.Domain.Comum;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Npgsql;
+using Testcontainers.PostgreSql;
+
+[assembly: AssemblyFixture(typeof(CashFood.Tests.Integracao.ApiFixture))]
+
+namespace CashFood.Tests.Integracao;
+
+/// <summary>API completa sobre um PostgreSQL descartável, com as migrations, os seeds e a carga de demonstração reais.</summary>
+public sealed class ApiFixture : IAsyncLifetime
+{
+    public const string SenhaAdmin = "senha-de-teste-123";
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    private readonly PostgreSqlContainer _banco = new PostgreSqlBuilder("postgres:19").Build();
+    private WebApplicationFactory<Program> _app = null!;
+    public HttpClient Admin { get; private set; } = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        await _banco.StartAsync();
+        _app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
+            .UseEnvironment("Production")
+            .UseSetting("ConnectionStrings:CashFood", _banco.GetConnectionString())
+            .UseSetting("Jwt:Chave", "chave-exclusiva-dos-testes-com-mais-de-32-caracteres")
+            .UseSetting("Seed:AdminSenha", SenhaAdmin)
+            .UseSetting("Seed:Demo", "true")
+            .UseSetting("Serilog:MinimumLevel:Default", "Error"));
+        Admin = await EntrarAsync("admin", SenhaAdmin);
+    }
+
+    public HttpClient Anonimo() => _app.CreateClient();
+
+    public async Task<HttpClient> EntrarAsync(string login, string senha)
+    {
+        var cliente = _app.CreateClient();
+        var sessao = await cliente.EnviarAsync<SessaoDto>(HttpMethod.Post, "auth/login", new Entrar(login, senha));
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sessao.Token);
+        return cliente;
+    }
+
+    public async Task<HttpClient> CriarUsuarioAsync(NivelAcesso nivel)
+    {
+        var login = $"u{Guid.NewGuid():N}"[..12];
+        await Admin.EnviarAsync<long>(HttpMethod.Post, "usuarios", new SalvarUsuario(null, login, "outra-senha-456", nivel, null));
+        return await EntrarAsync(login, "outra-senha-456");
+    }
+
+    public async Task<T> SqlAsync<T>(string sql)
+    {
+        await using var conexao = new NpgsqlConnection(_banco.GetConnectionString());
+        await conexao.OpenAsync();
+        await using var comando = new NpgsqlCommand(sql, conexao);
+        return (T)(await comando.ExecuteScalarAsync())!;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        await _banco.DisposeAsync();
+    }
+}
+
+public static class HttpExtensoes
+{
+    public static Task<HttpResponseMessage> ChamarAsync(this HttpClient http, HttpMethod metodo, string caminho, object? corpo = null) =>
+        http.SendAsync(new HttpRequestMessage(metodo, $"/api/v1/{caminho}") { Content = corpo is null ? null : JsonContent.Create(corpo, corpo.GetType(), options: ApiFixture.Json) });
+
+    public static async Task<T> EnviarAsync<T>(this HttpClient http, HttpMethod metodo, string caminho, object? corpo = null)
+    {
+        using var r = await http.ChamarAsync(metodo, caminho, corpo);
+        Assert.True(r.IsSuccessStatusCode, $"{metodo} {caminho}: {(int)r.StatusCode} {await r.Content.ReadAsStringAsync()}");
+        return r.StatusCode == System.Net.HttpStatusCode.NoContent ? default! : (await r.Content.ReadFromJsonAsync<T>(ApiFixture.Json))!;
+    }
+
+    public static Task<T> ObterAsync<T>(this HttpClient http, string caminho) => http.EnviarAsync<T>(HttpMethod.Get, caminho);
+
+    public static async Task<string> FalharAsync(this HttpClient http, HttpMethod metodo, string caminho, object? corpo = null)
+    {
+        using var r = await http.ChamarAsync(metodo, caminho, corpo);
+        Assert.False(r.IsSuccessStatusCode, $"{metodo} {caminho} deveria falhar.");
+        return (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("type").GetString()!;
+    }
+
+    public static async Task<HttpResponseMessage> EnviarXmlAsync(this HttpClient http, string xml)
+    {
+        using var corpo = new MultipartFormDataContent { { new ByteArrayContent(Encoding.UTF8.GetBytes(xml)), "arquivo", "nfe.xml" } };
+        return await http.PostAsync("/api/v1/notas/importacoes", corpo);
+    }
+}

@@ -1,0 +1,62 @@
+@page "{id:long}"
+@model FichaModel
+@{
+    ViewData["Title"] = Model.Produto.Descricao;
+    var un = Model.Produto.UnidadeMedida.Rotulo();
+    var prato = Model.Produto.Tipo == TipoProduto.FICHA_TECNICA;
+    async Task Linha(string i, FichaItemEntrada item)
+    {
+        <tr data-linha>
+            <td><input type="hidden" name="Itens.Index" value="@i">
+                <select name="Itens[@i].ProdutoId" aria-label="Ingrediente" data-ingrediente required><option value="">Escolha</option>
+                @foreach (var tipo in Model.Componentes.GroupBy(c => c.Tipo)) {
+                    <optgroup label="@tipo.Key.Rotulo()">@foreach (var c in tipo) { <option value="@c.Id" selected="@(c.Id == item.ProdutoId)" data-custo="@c.PrecoCusto.ToString(CultureInfo.InvariantCulture)" data-unidade="@c.UnidadeMedida">@c.Descricao</option> }</optgroup>
+                }</select></td>
+            <td><input name="Itens[@i].Quantidade" value="@(item.Quantidade > 0 ? item.Quantidade.ToString("0.####", Formatos.Br) : "")" inputmode="decimal" aria-label="Quantidade líquida" data-qtd required></td>
+            <td><select name="Itens[@i].UnidadeMedida" aria-label="Unidade" data-un>@foreach (var u in Enum.GetValues<UnidadeMedida>()) { <option value="@u" selected="@(u == item.UnidadeMedida)">@u.Rotulo()</option> }</select></td>
+            <td><input name="Itens[@i].FatorCorrecao" value="@item.FatorCorrecao.ToString("0.####", Formatos.Br)" inputmode="decimal" aria-label="Fator de correção" data-fator></td>
+            <td class="n" data-custo-linha>–</td>
+            <td><button type="button" class="ligacao perigo" data-remover aria-label="Remover ingrediente">Remover</button></td>
+        </tr>
+    }
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Cozinha/Fichas">Fichas técnicas</a></p><h1>@Model.Produto.Descricao</h1>
+    <p>@Model.Produto.Tipo.Rotulo()@(Model.Vigente is { } v ? $", versão {v.Versao} de {v.CriadoEm.DataHora()}" : ", ainda sem ficha")</p></div>
+    <div class="acoes"><a class="botao" href="/Produtos/Editar/@Model.Id">Dados do produto</a>@if (!prato && Model.Vigente is not null) { <a class="botao" href="/Cozinha/Producao?produto=@Model.Id">Produzir</a> }</div></header>
+<form method="post" class="ficha" data-ficha data-preco="@Model.Produto.PrecoVenda.ToString(CultureInfo.InvariantCulture)" data-cmv="@Model.CmvAlvo.ToString(CultureInfo.InvariantCulture)" data-un="@un">
+    <div>
+        <partial name="_Erros" />
+        <section class="bloco" data-editor>
+            <h2>Ingredientes</h2>
+            <p>Informe a quantidade líquida, já limpa. O fator de correção é o peso bruto dividido pelo líquido: cebola que perde 10% na casca usa 1,11.</p>
+            <div class="rolagem"><table class="tabela edicao">
+                <thead><tr><th>Ingrediente</th><th>Quantidade</th><th>Unidade</th><th>Fator</th><th class="n">Custo</th><th><span class="so-leitor">Ação</span></th></tr></thead>
+                <tbody data-linhas>@for (var n = 0; n < Model.Itens.Count; n++) { await Linha(n.ToString(), Model.Itens[n]); }</tbody>
+            </table></div>
+            <template data-modelo>@{ await Linha("__i__", new FichaItemEntrada(0, 0, UnidadeMedida.G)); }</template>
+            <button type="button" class="botao" data-adicionar>Adicionar ingrediente</button>
+        </section>
+        <section class="bloco"><h2>Preparo</h2><div class="campos">
+            <campo asp-for="Rendimento" rotulo="@($"Rendimento em {un}")" obrigatorio="true" ajuda="@(prato ? "Quantas unidades de venda esta receita monta." : "Quanto a panela rende, depois do cozimento.")" />
+            <campo asp-for="Porcoes" rotulo="Porções" />
+            <campo asp-for="TempoPreparo" rotulo="Tempo de preparo (min)" />
+            <campo asp-for="ModoPreparo" rotulo="Modo de preparo" linhas="7" classe="largo" />
+        </div></section>
+    </div>
+    <aside class="bloco custo" aria-live="polite">
+        <h2>Custo</h2>
+        <dl class="totais">
+            <div><dt>Receita inteira</dt><dd data-total>–</dd></div>
+            <div class="saldo"><dt>Por @un</dt><dd data-unitario>–</dd></div>
+            @if (prato)
+            {
+                <div><dt>Preço de venda</dt><dd>@Model.Produto.PrecoVenda.Moeda()</dd></div>
+                <div><dt>Margem bruta</dt><dd data-margem>–</dd></div>
+                <div><dt>CMV</dt><dd data-cmv-atual>–</dd></div>
+                <div><dt>Preço para CMV de @Model.CmvAlvo.Pct()</dt><dd data-sugerido>–</dd></div>
+            }
+        </dl>
+        <p data-aviso class="alerta" hidden></p>
+        <button class="botao principal cheio">Salvar nova versão</button>
+    </aside>
+</form>
