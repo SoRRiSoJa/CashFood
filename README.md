@@ -68,4 +68,4 @@ dotnet test     # a parte de integração sobe um PostgreSQL no Docker
 
 ## Licenças de terceiros
 
-O MediatR está fixado na 12.5.0, última versão sob Apache 2.0. A fonte Public Sans usa a SIL Open Font License, em `CashFood.Web/wwwroot/fontes/OFL.txt`.
+O MediatR está fixado na 12.5.0, última versão sob Apache 2.0. A fonte Public Sans usa a SIL Open Font License, em `CashFood.Web/wwwroot/fontes/OFL.txt`. Os ícones são do Lucide, sob licença ISC, em `CashFood.Web/wwwroot/icones-LICENSE.txt`.

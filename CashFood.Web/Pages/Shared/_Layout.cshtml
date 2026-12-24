@@ -1,19 +1,10 @@
 @{
     var caminho = Context.Request.Path.Value ?? "/";
-    var gerencia = User.IsInRole("GERENTE") || User.IsInRole("ADMINISTRADOR");
-    (string Grupo, bool Visivel, (string Url, string Nome)[] Itens)[] menu =
-    [
-        ("Atendimento", true, [("/Salao", "Salão"), ("/Caixa", "Caixa"), ("/Pessoas/clientes", "Clientes")]),
-        ("Cozinha", gerencia, [("/Cozinha/Fichas", "Fichas técnicas"), ("/Cozinha/Producao", "Produção"), ("/Cozinha/Combos", "Combos")]),
-        ("Estoque", gerencia, [("/Produtos", "Produtos"), ("/Estoque", "Saldos e ajustes"), ("/Estoque/Movimentos", "Movimentos"), ("/Notas", "Notas de entrada")]),
-        ("Financeiro", gerencia, [("/Financeiro/Pagar", "Contas a pagar"), ("/Financeiro/Receber", "Contas a receber"), ("/Financeiro/Contas", "Contas correntes"), ("/Financeiro/Meios", "Formas de pagamento")]),
-        ("Relatórios", gerencia, [("/Relatorios/Faturamento", "Faturamento"), ("/Relatorios/Ranking", "Ranking de produtos"), ("/Relatorios/Fluxo", "Fluxo de caixa"), ("/Relatorios/Clientes", "Mapa de clientes")]),
-        ("Cadastros", gerencia, [("/Pessoas/fornecedores", "Fornecedores"), ("/Pessoas/funcionarios", "Funcionários"), ("/Cadastros/Grupos", "Grupos e categorias"), ("/Cadastros/Mesas", "Mesas")]),
-        ("Sistema", User.IsInRole("ADMINISTRADOR"), [("/Administracao/Usuarios", "Usuários"), ("/Administracao/Parametros", "Estabelecimento")])
-    ];
-    // O item mais específico vence: /Estoque/Movimentos não acende também /Estoque.
-    var atual = menu.SelectMany(g => g.Itens).Select(i => i.Url).Where(u => caminho.Equals(u, StringComparison.OrdinalIgnoreCase) || caminho.StartsWith(u + "/", StringComparison.OrdinalIgnoreCase))
-        .OrderByDescending(u => u.Length).FirstOrDefault();
+    var (principais, ajustes) = Navegacao.Para(User);
+    var atual = Navegacao.Atual(ajustes is null ? principais : [.. principais, ajustes], caminho);
+    // Abas só nas páginas principais da área; nas de detalhe, o caminho é o link de volta.
+    var abas = atual is { Abas.Length: > 1 } && atual.Abas.Any(a => Navegacao.Mesma(caminho, a.Url)) ? atual.Abas : null;
+    var usuario = User.Identity?.Name ?? "";
 }
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -29,32 +20,39 @@
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <header class="topo-movel">
+    <button type="button" class="botao-icone" data-menu aria-expanded="false" aria-controls="menu">@Icones.Svg("menu")<span>Menu</span></button>
     <a class="marca" href="/">CashFood</a>
-    <button type="button" class="botao" data-menu aria-expanded="false" aria-controls="menu">Menu</button>
 </header>
 <nav id="menu" class="menu" aria-label="Principal">
-    <a class="marca" href="/">CashFood</a>
-    @if (gerencia)
-    {
-        <a href="/" aria-current="@(caminho == "/" ? "page" : null)">Hoje</a>
-    }
-    @foreach (var grupo in menu.Where(g => g.Visivel))
-    {
-        <h2>@grupo.Grupo</h2>
-        <ul>
-            @foreach (var item in grupo.Itens)
-            {
-                <li><a href="@item.Url" aria-current="@(item.Url == atual ? "page" : null)">@item.Nome</a></li>
-            }
-        </ul>
-    }
-    <form method="post" action="/Entrar?handler=Sair" class="sessao">
-        @Html.AntiForgeryToken()
-        <span>@User.Identity?.Name</span>
-        <button type="submit" class="ligacao">Sair</button>
-    </form>
+    <a class="marca" href="/"><img src="~/icone.svg" alt="" width="30" height="30"><span>CashFood</span></a>
+    <ul>
+        @foreach (var area in principais)
+        {
+            <li><a href="@area.Url" aria-current="@(area == atual ? "page" : null)">@Icones.Svg(area.Icone)<span>@area.Nome</span></a></li>
+        }
+    </ul>
+    <div class="rodape-menu">
+        @if (ajustes is not null)
+        {
+            <a href="@ajustes.Url" aria-current="@(ajustes == atual ? "page" : null)">@Icones.Svg(ajustes.Icone)<span>@ajustes.Nome</span></a>
+        }
+        <form method="post" action="/Entrar?handler=Sair" class="sessao">
+            @Html.AntiForgeryToken()
+            <button type="submit" title="Sair da conta @usuario">@Icones.Svg("log-out")<span>Sair<small>@usuario</small></span></button>
+        </form>
+    </div>
 </nav>
+<div class="fundo-menu" data-fechar-menu></div>
 <main id="conteudo" tabindex="-1">
+    @if (abas is not null)
+    {
+        <nav class="abas" aria-label="@atual!.Nome">
+            @foreach (var aba in abas)
+            {
+                <a href="@aba.Url" aria-current="@(Navegacao.Mesma(caminho, aba.Url) ? "page" : null)">@aba.Nome</a>
+            }
+        </nav>
+    }
     @if (TempData["Aviso"] is string aviso)
     {
         <p class="aviso" role="status">@aviso</p>

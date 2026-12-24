@@ -57,3 +57,4 @@ Consultas pulam os passos 3 e 4 e leem DTOs direto com Dapper.
 - **Migrations em SQL puro**, embarcadas na Infrastructure. O migrator grava o hash de cada script e recusa subir se um já aplicado mudou.
 - **Um processo por container.** O outbox roda dentro da API, com trava no banco.
 - **Interface.** O mapa de mesas é a tela central do atendimento, como em outros sistemas do ramo. Cor indica estado da mesa, sempre acompanhada de texto.
+- **Navegação em dois níveis.** O menu traz só as áreas de trabalho; as páginas de cada área são abas. Cadastros de configuração ficam em Ajustes, no rodapé. Tudo é definido em `CashFood.Web/Comum/Navegacao.cs`.

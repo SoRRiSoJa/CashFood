@@ -20,10 +20,16 @@ function el(tag, props = {}, ...filhos) {
 function abrir(d) { if (d && !d.open) d.showModal(); }
 
 /* Geral */
-$("[data-menu]")?.addEventListener("click", e => {
-    const aberto = $("#menu").classList.toggle("aberto");
-    e.currentTarget.setAttribute("aria-expanded", aberto);
-});
+const botaoMenu = $("[data-menu]");
+function alternarMenu(aberto) {
+    $("#menu").classList.toggle("aberto", aberto);
+    botaoMenu.setAttribute("aria-expanded", aberto);
+    if (aberto) $("#menu li a").focus(); else botaoMenu.focus();
+}
+botaoMenu?.addEventListener("click", () => alternarMenu(true));
+$("[data-fechar-menu]")?.addEventListener("click", () => alternarMenu(false));
+$("#menu")?.addEventListener("keydown", e => { if (e.key === "Escape" && e.currentTarget.classList.contains("aberto")) alternarMenu(false); });
+$(".abas [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
 document.addEventListener("click", e => {
     const alvo = e.target.closest("[data-dialogo], [data-fechar], [data-imprimir], [data-confirmar]");
     if (!alvo) return;

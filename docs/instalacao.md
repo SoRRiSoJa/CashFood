@@ -36,11 +36,11 @@ Fora da rede local, coloque um proxy com HTTPS na frente do Web: o cookie de ses
 
 ## Primeiros passos em uma casa nova
 
-1. **Sistema > Estabelecimento**: dados da empresa e a meta de CMV.
-2. **Sistema > Usuários**: um usuário por pessoa.
-3. **Financeiro > Formas de pagamento**: confira prazos e taxas da sua operadora de cartão.
-4. **Cadastros > Mesas** e **Grupos e categorias**.
-5. **Notas de entrada**: importe os XMLs das últimas compras. Isso já cadastra fornecedores, insumos e custos.
+1. **Ajustes > Estabelecimento**: dados da empresa e a meta de CMV.
+2. **Ajustes > Usuários**: um usuário por pessoa.
+3. **Ajustes > Formas de pagamento**: confira prazos e taxas da sua operadora de cartão.
+4. **Ajustes > Mesas** e **Grupos e categorias**.
+5. **Estoque > Notas de entrada**: importe os XMLs das últimas compras. Isso já cadastra fornecedores, insumos e custos.
 6. **Cozinha > Fichas técnicas**: primeiro os pré-preparos, depois os pratos.
 7. **Caixa**: abra o turno. O salão fica liberado.
 
