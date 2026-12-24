@@ -1,8 +1,10 @@
-# Instalação
+# Instalação detalhada
+
+Para instalar pela primeira vez, siga o [README](../README.md#instalar). Aqui estão os detalhes de configuração, backup e desenvolvimento.
 
 ## Com Docker (recomendado)
 
-Requisitos: Docker 24 ou mais novo, com o plugin Compose. Cerca de 2 GB de disco para as imagens.
+Requisitos: Docker 24 ou mais novo, com o plugin Compose. Cerca de 4 GB de disco para as imagens.
 
 1. Crie o arquivo de configuração:
 
