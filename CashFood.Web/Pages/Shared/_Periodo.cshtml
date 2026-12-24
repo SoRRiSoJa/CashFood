@@ -1,0 +1,3 @@
+@model RelatorioBase
+<form method="get" class="filtros"><campo asp-for="De" rotulo="De" obrigatorio="true" classe="filtro" /><campo asp-for="Ate" rotulo="Até" obrigatorio="true" classe="filtro" /><button class="botao">Ver período</button></form>
+@if (Model.Falha is not null) { <p class="aviso falha" role="alert">@Model.Falha</p> }

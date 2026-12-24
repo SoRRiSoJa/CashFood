@@ -1,0 +1,23 @@
+@page
+@model NotasModel
+@{ ViewData["Title"] = "Notas de entrada"; }
+<header class="cabecalho"><h1>Notas de entrada</h1><a class="botao" href="/Notas/Nova">Digitar nota</a></header>
+<form method="post" asp-page-handler="Enviar" enctype="multipart/form-data" class="bloco enviar">
+    <div class="campo"><label for="arquivo">Importar NF-e pelo XML</label><input type="file" id="arquivo" name="arquivo" accept=".xml,text/xml,application/xml" required>
+        <small>O arquivo que o fornecedor manda por e-mail. Nada entra no estoque antes da sua conferência.</small></div>
+    <button class="botao principal">Ler nota</button>
+</form>
+@if (Model.Pendentes.Count > 0)
+{
+    <h2>Aguardando conferência</h2>
+    <div class="rolagem"><table class="tabela"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Recebida em</th><th class="n">Valor</th><th></th></tr></thead>
+    <tbody>@foreach (var p in Model.Pendentes) { <tr><td><a href="/Notas/Importar/@p.Id">@p.Emitente</a></td><td>@p.NumeroNota</td><td>@p.RecebidoEm.DataHora()</td><td class="n">@p.ValorTotal.Moeda()</td>
+        <td><form method="post" asp-page-handler="Descartar" asp-route-id="@p.Id"><button class="ligacao perigo" data-confirmar="Descartar a nota @p.NumeroNota de @p.Emitente?">Descartar</button></form></td></tr> }</tbody></table></div>
+}
+<h2>Lançadas</h2>
+<form method="get" class="filtros"><campo asp-for="Busca" rotulo="Fornecedor ou número" tipo="search" classe="filtro" /><campo asp-for="De" rotulo="De" classe="filtro" /><campo asp-for="Ate" rotulo="Até" classe="filtro" /><button class="botao">Filtrar</button></form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhuma nota lançada.</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th>Nota</th><th>Fornecedor</th><th>Origem</th><th>Emissão</th><th>Recebimento</th><th class="n">Itens</th><th class="n">Valor</th></tr></thead>
+<tbody>@foreach (var n in Model.Lista.Itens) { <tr><td><a href="/Notas/Ver/@n.Id">@n.NumeroNota/@n.Serie</a></td><td>@n.Fornecedor</td><td>@(n.Origem == "XML" ? "XML" : "Digitada")</td><td>@n.DataNota.Dia()</td><td>@n.DataRecebimento.Dia()</td><td class="n">@n.Itens</td><td class="n">@n.ValorTotalNota.Moeda()</td></tr> }</tbody></table></div>
+<partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" /> }

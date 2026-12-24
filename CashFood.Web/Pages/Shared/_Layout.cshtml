@@ -1,0 +1,69 @@
+@{
+    var caminho = Context.Request.Path.Value ?? "/";
+    var gerencia = User.IsInRole("GERENTE") || User.IsInRole("ADMINISTRADOR");
+    (string Grupo, bool Visivel, (string Url, string Nome)[] Itens)[] menu =
+    [
+        ("Atendimento", true, [("/Salao", "Salão"), ("/Caixa", "Caixa"), ("/Pessoas/clientes", "Clientes")]),
+        ("Cozinha", gerencia, [("/Cozinha/Fichas", "Fichas técnicas"), ("/Cozinha/Producao", "Produção"), ("/Cozinha/Combos", "Combos")]),
+        ("Estoque", gerencia, [("/Produtos", "Produtos"), ("/Estoque", "Saldos e ajustes"), ("/Estoque/Movimentos", "Movimentos"), ("/Notas", "Notas de entrada")]),
+        ("Financeiro", gerencia, [("/Financeiro/Pagar", "Contas a pagar"), ("/Financeiro/Receber", "Contas a receber"), ("/Financeiro/Contas", "Contas correntes"), ("/Financeiro/Meios", "Formas de pagamento")]),
+        ("Relatórios", gerencia, [("/Relatorios/Faturamento", "Faturamento"), ("/Relatorios/Ranking", "Ranking de produtos"), ("/Relatorios/Fluxo", "Fluxo de caixa"), ("/Relatorios/Clientes", "Mapa de clientes")]),
+        ("Cadastros", gerencia, [("/Pessoas/fornecedores", "Fornecedores"), ("/Pessoas/funcionarios", "Funcionários"), ("/Cadastros/Grupos", "Grupos e categorias"), ("/Cadastros/Mesas", "Mesas")]),
+        ("Sistema", User.IsInRole("ADMINISTRADOR"), [("/Administracao/Usuarios", "Usuários"), ("/Administracao/Parametros", "Estabelecimento")])
+    ];
+    // O item mais específico vence: /Estoque/Movimentos não acende também /Estoque.
+    var atual = menu.SelectMany(g => g.Itens).Select(i => i.Url).Where(u => caminho.Equals(u, StringComparison.OrdinalIgnoreCase) || caminho.StartsWith(u + "/", StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(u => u.Length).FirstOrDefault();
+}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · CashFood</title>
+    <link rel="icon" href="~/icone.svg" type="image/svg+xml">
+    <link rel="preload" href="~/fontes/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo-movel">
+    <a class="marca" href="/">CashFood</a>
+    <button type="button" class="botao" data-menu aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+<nav id="menu" class="menu" aria-label="Principal">
+    <a class="marca" href="/">CashFood</a>
+    @if (gerencia)
+    {
+        <a href="/" aria-current="@(caminho == "/" ? "page" : null)">Hoje</a>
+    }
+    @foreach (var grupo in menu.Where(g => g.Visivel))
+    {
+        <h2>@grupo.Grupo</h2>
+        <ul>
+            @foreach (var item in grupo.Itens)
+            {
+                <li><a href="@item.Url" aria-current="@(item.Url == atual ? "page" : null)">@item.Nome</a></li>
+            }
+        </ul>
+    }
+    <form method="post" action="/Entrar?handler=Sair" class="sessao">
+        @Html.AntiForgeryToken()
+        <span>@User.Identity?.Name</span>
+        <button type="submit" class="ligacao">Sair</button>
+    </form>
+</nav>
+<main id="conteudo" tabindex="-1">
+    @if (TempData["Aviso"] is string aviso)
+    {
+        <p class="aviso" role="status">@aviso</p>
+    }
+    @if (TempData["Erro"] is string erro)
+    {
+        <p class="aviso falha" role="alert">@erro</p>
+    }
+    @RenderBody()
+</main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+@{
+    var gerais = ViewData.ModelState.TryGetValue("", out var g) ? g.Errors.Select(e => e.ErrorMessage).ToList() : [];
+    var campos = ViewData.ModelState.Where(m => m.Key != "").Sum(m => m.Value!.Errors.Count);
+}
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="aviso falha" role="alert">
+        @if (gerais.Count == 1) { <p>@gerais[0]</p> }
+        else if (gerais.Count > 1) { <ul>@foreach (var e in gerais) { <li>@e</li> }</ul> }
+        @if (campos > 0) { <p>Corrija os campos destacados.</p> }
+    </div>
+}

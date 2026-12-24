@@ -1,0 +1,8 @@
+@page
+@model ContasModel
+@{ ViewData["Title"] = "Contas correntes"; }
+<header class="cabecalho"><div><h1>Contas correntes</h1><p>Onde o dinheiro entra e sai. A conta caixa recebe as vendas em dinheiro.</p></div></header>
+<div class="lado"><div class="rolagem"><table class="tabela"><thead><tr><th>Conta</th><th>Banco</th><th>Agência e número</th><th class="n">Saldo</th><th></th></tr></thead><tbody>@foreach (var c in Model.Lista) { <tr class="@(c.Ativo ? "" : "apagado")"><td><a href="?id=@c.Id">@c.Descricao</a>@(c.ContaCaixa ? " (caixa)" : "")</td><td>@c.Banco</td><td>@c.Agencia @c.Conta</td><td class="n">@c.Saldo.Moeda()</td><td><partial name="_Ativo" model="(c.Id, c.Ativo)" /></td></tr> }</tbody></table></div>
+<form method="post" class="bloco"><h2>@(Model.Dados.Id is null ? "Nova conta" : "Alterar conta")</h2><partial name="_Erros" /><input type="hidden" asp-for="Dados.Id">
+    <campo asp-for="Dados.Descricao" rotulo="Descrição" obrigatorio="true" /><campo asp-for="Dados.BancoId" rotulo="Banco" opcoes="Model.Bancos" vazio="Nenhum" /><campo asp-for="Dados.Agencia" rotulo="Agência" /><campo asp-for="Dados.Conta" rotulo="Número da conta" /><campo asp-for="Dados.SaldoInicial" rotulo="Saldo inicial" /><campo asp-for="Dados.ContaCaixa" rotulo="É a conta caixa" />
+    <div class="acoes">@if (Model.Dados.Id is not null) { <a class="botao" href="/Financeiro/Contas">Voltar</a> }<button class="botao principal">Salvar conta</button></div></form></div>

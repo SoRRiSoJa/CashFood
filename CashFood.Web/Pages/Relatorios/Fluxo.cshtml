@@ -1,0 +1,13 @@
+@page
+@model FluxoModel
+@{ ViewData["Title"] = "Fluxo de caixa"; var hoje = Formatos.Hoje; string V(decimal v) => v == 0 ? "–" : v.Moeda(); }
+<header class="cabecalho"><div><h1>Fluxo de caixa</h1><p>Até hoje, o que entrou e saiu. De hoje em diante, o que está previsto nas contas em aberto.</p></div></header>
+<form method="get" class="filtros"><campo asp-for="De" rotulo="De" obrigatorio="true" classe="filtro" /><campo asp-for="Ate" rotulo="Até" obrigatorio="true" classe="filtro" /><campo asp-for="Conta" rotulo="Conta" opcoes="Model.Contas" vazio="Todas" classe="filtro" /><button class="botao">Ver período</button></form>
+@if (Model.Falha is not null) { <p class="aviso falha" role="alert">@Model.Falha</p> }
+@if (Model.Fluxo is { } f) {
+    var saldo = f.SaldoAnterior;
+    var linhas = f.Dias.Select(d => (d, Saldo: saldo += d.Entradas + d.EntradasPrevistas - d.Saidas - d.SaidasPrevistas)).ToList();
+<section class="bloco"><p class="numero">@saldo.Moeda()</p><p>de saldo em @Model.Ate.Dia(), partindo de @f.SaldoAnterior.Moeda().</p>
+    <ul class="legenda-grafico"><li class="entrada">Entradas</li><li class="saida">Saídas</li></ul>
+    @Graficos.EntradasSaidas("Entradas e saídas por dia, em reais", [.. f.Dias.Select(d => (d.Dia.ToString("dd/MM"), d.Entradas + d.EntradasPrevistas, d.Saidas + d.SaidasPrevistas, $"{d.Dia.ToString("ddd dd/MM", Formatos.Br)}{(d.Dia > hoje ? " (previsto)" : "")}: entradas {(d.Entradas + d.EntradasPrevistas).Moeda()}, saídas {(d.Saidas + d.SaidasPrevistas).Moeda()}"))])</section>
+<div class="rolagem"><table class="tabela"><thead><tr><th>Dia</th><th class="n">Entradas</th><th class="n">Entradas previstas</th><th class="n">Saídas</th><th class="n">Saídas previstas</th><th class="n">Saldo</th></tr></thead><tbody>@foreach (var (d, s) in linhas) { <tr><td>@d.Dia.ToString("ddd dd/MM", Formatos.Br)@(d.Dia == hoje ? " (hoje)" : "")</td><td class="n">@V(d.Entradas)</td><td class="n">@V(d.EntradasPrevistas)</td><td class="n">@V(d.Saidas)</td><td class="n">@V(d.SaidasPrevistas)</td><td class="n @(s < 0 ? "alerta" : "")">@s.Moeda()</td></tr> }</tbody></table></div> }

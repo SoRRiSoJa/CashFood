@@ -1,0 +1,24 @@
+@page "{id:long}"
+@model ComboModel
+@{
+    ViewData["Title"] = Model.Produto.Descricao;
+    async Task Linha(string i, ComboItemEntrada item)
+    {
+        <tr data-linha>
+            <td><input type="hidden" name="Itens.Index" value="@i"><input type="number" min="1" max="20" name="Itens[@i].Etapa" value="@item.Etapa" aria-label="Número da etapa" required></td>
+            <td><input name="Itens[@i].EtapaDescricao" value="@item.EtapaDescricao" aria-label="Nome da etapa" maxlength="60" required></td>
+            <td><select name="Itens[@i].ProdutoId" aria-label="Produto" required><option value="">Escolha</option>@foreach (var p in Model.Opcoes_) { <option value="@p.Id" selected="@(p.Id == item.ProdutoId)">@p.Descricao (@p.UnidadeMedida.Rotulo())</option> }</select></td>
+            <td><input name="Itens[@i].Quantidade" value="@item.Quantidade.ToString("0.####", Formatos.Br)" inputmode="decimal" aria-label="Quantidade" required></td>
+            <td><input name="Itens[@i].ValorAdicional" value="@item.ValorAdicional.ToString("0.00", Formatos.Br)" inputmode="decimal" aria-label="Valor adicional"></td>
+            <td><button type="button" class="ligacao perigo" data-remover aria-label="Remover opção">Remover</button></td>
+        </tr>
+    }
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Cozinha/Combos">Combos</a></p><h1>@Model.Produto.Descricao</h1><p>Vendido por @Model.Produto.PrecoVenda.Moeda(). O atendente escolhe uma opção de cada etapa.</p></div><a class="botao" href="/Produtos/Editar/@Model.Id">Dados do produto</a></header>
+<form method="post" class="bloco" data-editor>
+    <partial name="_Erros" />
+    <div class="rolagem"><table class="tabela edicao"><thead><tr><th>Etapa</th><th>Nome da etapa</th><th>Opção</th><th>Quantidade</th><th>Adicional (R$)</th><th><span class="so-leitor">Ação</span></th></tr></thead>
+        <tbody data-linhas>@for (var n = 0; n < Model.Itens.Count; n++) { await Linha(n.ToString(), Model.Itens[n]); }</tbody></table></div>
+    <template data-modelo>@{ await Linha("__i__", new ComboItemEntrada(1, "", 0, 1, 0)); }</template>
+    <div class="acoes"><button type="button" class="botao" data-adicionar>Adicionar opção</button><button class="botao principal">Salvar combo</button></div>
+</form>

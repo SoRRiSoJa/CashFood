@@ -1,0 +1,33 @@
+@page
+@model ProdutosModel
+@{ ViewData["Title"] = "Produtos"; }
+<header class="cabecalho"><h1>Produtos</h1><a class="botao principal" href="/Produtos/Editar">Novo produto</a></header>
+<form method="get" class="filtros">
+    <campo asp-for="Busca" rotulo="Nome, código ou GTIN" tipo="search" obrigatorio="false" classe="filtro" />
+    <campo asp-for="Tipo" rotulo="Tipo" opcoes="PaginaBase.OpcoesEnum<TipoProduto>()" vazio="Todos" classe="filtro" />
+    <campo asp-for="Grupo" rotulo="Grupo" opcoes="Model.Grupos" vazio="Todos" classe="filtro" />
+    <campo asp-for="Inativos" rotulo="Incluir inativos" classe="filtro" />
+    <button class="botao">Filtrar</button>
+</form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhum produto encontrado com esses filtros.</p> }
+else
+{
+    <div class="rolagem"><table class="tabela">
+        <thead><tr><th>Código</th><th>Produto</th><th>Tipo</th><th>Grupo</th><th class="n">Custo</th><th class="n">Venda</th><th class="n">Saldo</th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.Lista.Itens)
+        {
+            var temSaldo = p.Tipo is TipoProduto.INSUMO or TipoProduto.MERCADORIA or TipoProduto.PRE_PREPARO;
+            <tr class="@(p.Ativo ? "" : "apagado")">
+                <td>@p.CodigoReferencia</td>
+                <td><a href="/Produtos/Editar/@p.Id">@p.Descricao</a>@(p.Ativo ? "" : " (inativo)")</td>
+                <td>@p.Tipo.Rotulo()@if (p.Tipo is TipoProduto.FICHA_TECNICA or TipoProduto.PRE_PREPARO or TipoProduto.COMBO && !p.TemComposicao) { <a class="alerta" href="@(p.Tipo == TipoProduto.COMBO ? "/Cozinha/Combo/" : "/Cozinha/Ficha/")@p.Id">falta a composição</a> }</td>
+                <td>@p.Grupo</td>
+                <td class="n">@p.PrecoCusto.Custo()</td><td class="n">@(p.PrecoVenda > 0 ? p.PrecoVenda.Moeda() : "–")</td>
+                <td class="n @(temSaldo && p.EstoqueAtual < p.EstoqueMinimo ? "alerta" : "")">@(temSaldo ? $"{p.EstoqueAtual.Qtd()} {p.UnidadeMedida.Rotulo()}" : "–")</td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+    <partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" />
+}

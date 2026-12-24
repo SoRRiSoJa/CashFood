@@ -1,0 +1,16 @@
+@page
+@model ParametrosModel
+@{ ViewData["Title"] = "Estabelecimento"; }
+<header class="cabecalho"><div><h1>Estabelecimento</h1><p>Aparece na conta impressa. O CNPJ é conferido com o destinatário das notas importadas.</p></div></header>
+<form method="post" enctype="multipart/form-data" class="formulario"><partial name="_Erros" />
+    <section class="bloco"><h2>Empresa</h2><div class="campos">
+        <campo asp-for="Dados.RazaoSocial" rotulo="Razão social" obrigatorio="true" /><campo asp-for="Dados.NomeFantasia" rotulo="Nome fantasia" obrigatorio="true" /><campo asp-for="Dados.Cnpj" rotulo="CNPJ" /><campo asp-for="Dados.InscricaoEstadual" rotulo="Inscrição estadual" /><campo asp-for="Dados.Email" rotulo="E-mail" tipo="email" /><campo asp-for="Dados.Telefone" rotulo="Telefone" />
+        <div class="campo"><label for="logo">Logo <span class="opcional">opcional</span></label>@if (Model.LogoAtual is { } l) { <img src="data:image/@(l[0] == 0x89 ? "png" : "jpeg");base64,@Convert.ToBase64String(l)" alt="Logo atual" class="logo"> }<input type="file" id="logo" name="logo" accept="image/png,image/jpeg"><small>PNG ou JPEG de até 1 MB.</small></div>
+    </div></section>
+    <section class="bloco"><h2>Endereço</h2><div class="campos">
+        <campo asp-for="Dados.Cep" rotulo="CEP" /><campo asp-for="Dados.Endereco" rotulo="Endereço" /><campo asp-for="Dados.Numero" rotulo="Número" /><campo asp-for="Dados.Complemento" rotulo="Complemento" /><campo asp-for="Dados.Bairro" rotulo="Bairro" />
+        <campo asp-for="Dados.Uf" rotulo="Estado" opcoes="Model.Estados" vazio="Escolha" ctl-data-uf="Dados_CidadeId" /><campo asp-for="Dados.CidadeId" rotulo="Cidade" opcoes="Model.Cidades" vazio="Escolha o estado" />
+    </div></section>
+    <section class="bloco"><h2>Cozinha</h2><div class="campos"><campo asp-for="Dados.CmvAlvo" rotulo="Meta de CMV (%)" obrigatorio="true" ajuda="Custo do prato sobre o preço de venda. A ficha técnica sugere o preço a partir daqui." /></div></section>
+    <div class="acoes fixas"><button class="botao principal">Salvar</button></div>
+</form>

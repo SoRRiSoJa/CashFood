@@ -1,0 +1,29 @@
+@page
+@model ProducaoModel
+@{ ViewData["Title"] = "Produção"; }
+<header class="cabecalho"><div><h1>Produção</h1><p>Registre o que a cozinha preparou. Os ingredientes saem do estoque conforme a ficha e o pré-preparo entra com o rendimento real.</p></div></header>
+<div class="lado">
+    <section class="bloco"><h2>Produções</h2>
+        @if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhuma produção registrada.</p> }
+        else {
+        <div class="rolagem"><table class="tabela"><thead><tr><th>Data</th><th>Pré-preparo</th><th class="n">Previsto</th><th class="n">Real</th><th class="n">Diferença</th><th class="n">Custo</th><th>Validade</th></tr></thead>
+        <tbody>@foreach (var p in Model.Lista.Itens) {
+            var dif = p.RendimentoPrevisto > 0 ? (p.RendimentoReal / p.RendimentoPrevisto - 1) * 100 : 0;
+            <tr><td>@p.DataProducao.Dia()</td><td>@p.Produto@if (p.Observacao is not null) { <small>@p.Observacao</small> }</td><td class="n">@p.RendimentoPrevisto.Qtd() @p.Unidade.Rotulo()</td><td class="n">@p.RendimentoReal.Qtd() @p.Unidade.Rotulo()</td>
+            <td class="n @(dif < -5 ? "alerta" : "")">@dif.ToString("+0.0;-0.0;0", Formatos.Br)%</td><td class="n">@p.CustoTotal.Moeda()</td><td>@p.Validade.Dia()</td></tr> }</tbody></table></div>
+        <partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" /> }
+    </section>
+    <form method="post" class="bloco" data-producao>
+        <h2>Registrar produção</h2>
+        <partial name="_Erros" />
+        <input type="hidden" asp-for="Dados.ChaveIdempotencia">
+        <div class="campo"><label for="prod">Pré-preparo</label><select id="prod" name="Dados.ProdutoId" required><option value="">Escolha</option>
+            @foreach (var f in Model.Preparos) { <option value="@f.ProdutoId" selected="@(f.ProdutoId == Model.Dados.ProdutoId)" data-rendimento="@f.Rendimento!.Value.ToString("0.####", Formatos.Br)" data-un="@f.Unidade.Rotulo()">@f.Produto (@f.Rendimento!.Value.Qtd() @f.Unidade.Rotulo() por receita)</option> }</select></div>
+        <campo asp-for="Dados.RendimentoPrevisto" rotulo="Quantidade planejada" obrigatorio="true" ajuda="Define quanto sai de cada ingrediente." />
+        <campo asp-for="Dados.RendimentoReal" rotulo="Quantidade obtida" obrigatorio="true" ajuda="O que de fato ficou pronto. É o que entra no estoque." />
+        <campo asp-for="Dados.DataProducao" rotulo="Data" obrigatorio="true" />
+        <campo asp-for="Dados.Validade" rotulo="Validade" />
+        <campo asp-for="Dados.Observacao" rotulo="Observação" />
+        <button class="botao principal cheio">Registrar produção</button>
+    </form>
+</div>

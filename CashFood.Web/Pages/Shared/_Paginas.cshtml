@@ -1,0 +1,10 @@
+@model (int Numero, int TotalPaginas, int Total)
+@if (Model.TotalPaginas > 1)
+{
+    string Url(int p) => "?" + string.Join("&", Context.Request.Query.Where(q => q.Key != "pagina").Select(q => $"{Uri.EscapeDataString(q.Key)}={Uri.EscapeDataString(q.Value.ToString())}").Append($"pagina={p}"));
+    <nav class="paginas" aria-label="Páginas">
+        @if (Model.Numero > 1) { <a class="botao" href="@Url(Model.Numero - 1)">Anterior</a> }
+        <span>Página @Model.Numero de @Model.TotalPaginas, @Model.Total registros</span>
+        @if (Model.Numero < Model.TotalPaginas) { <a class="botao" href="@Url(Model.Numero + 1)">Próxima</a> }
+    </nav>
+}

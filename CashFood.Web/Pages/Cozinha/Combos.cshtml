@@ -1,0 +1,8 @@
+@page
+@model CombosModel
+@{ ViewData["Title"] = "Combos"; }
+<header class="cabecalho"><h1>Combos</h1><a class="botao principal" href="/Produtos/Editar?tipo=COMBO">Novo combo</a></header>
+@if (Model.Lista.Count == 0) { <p class="vazio">Nenhum combo. Crie um e monte as etapas, como prato, acompanhamento e bebida.</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th>Combo</th><th>Grupo</th><th class="n">Custo</th><th class="n">Venda</th><th class="n">CMV</th></tr></thead>
+<tbody>@foreach (var p in Model.Lista) { <tr><td><a href="/Cozinha/Combo/@p.Id">@p.Descricao</a>@if (!p.TemComposicao) { <span class="alerta">sem etapas</span> }</td><td>@p.Grupo</td><td class="n">@p.PrecoCusto.Moeda()</td><td class="n">@p.PrecoVenda.Moeda()</td><td class="n">@(p.PrecoVenda > 0 ? (p.PrecoCusto / p.PrecoVenda * 100).Pct() : "–")</td></tr> }</tbody></table></div> }

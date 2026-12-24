@@ -1,0 +1,9 @@
+@page
+@model MapaClientesModel
+@{ ViewData["Title"] = "Mapa de clientes"; var maior = Model.Regioes.Select(r => r.Clientes).DefaultIfEmpty(1).Max(); }
+<header class="cabecalho"><div><h1>Mapa de clientes</h1><p>De que bairros vêm os clientes cadastrados e quanto consumiram no período.</p></div></header>
+<partial name="_Periodo" model="Model" />
+@if (Model.Regioes.Count == 0) { <p class="vazio">Nenhum cliente cadastrado com endereço.</p> }
+@foreach (var cidade in Model.Regioes.GroupBy(r => (r.Cidade, r.Uf)).OrderByDescending(g => g.Sum(r => r.Clientes))) {
+<h2>@cidade.Key.Cidade@(string.IsNullOrEmpty(cidade.Key.Uf) ? "" : $", {cidade.Key.Uf}")</h2>
+<div class="rolagem"><table class="tabela"><thead><tr><th>Bairro</th><th><span class="so-leitor">Proporção</span></th><th class="n">Clientes</th><th class="n">Vendas</th><th class="n">Faturamento</th></tr></thead><tbody>@foreach (var r in cidade.OrderByDescending(r => r.Clientes)) { <tr><td>@r.Bairro</td><td class="proporcao"><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="@((r.Clientes * 100m / maior).ToString("0.#", CultureInfo.InvariantCulture))" height="8"/></svg></td><td class="n">@r.Clientes</td><td class="n">@r.Vendas</td><td class="n">@r.Faturamento.Moeda()</td></tr> }</tbody></table></div> }

@@ -1,0 +1,40 @@
+@page "/Financeiro/{lado:regex(^(Pagar|Receber)$)}"
+@model TitulosModel
+@{
+    var pagar = Model.Tipo == TipoTitulo.PAGAR;
+    ViewData["Title"] = pagar ? "Contas a pagar" : "Contas a receber";
+    var url = HttpContext.Request.Path + HttpContext.Request.QueryString; var hoje = Formatos.Hoje;
+}
+<header class="cabecalho"><h1>@ViewData["Title"]</h1><button type="button" class="botao principal" data-dialogo="dlg-lancar">@(pagar ? "Lançar despesa" : "Lançar receita")</button></header>
+<form method="get" class="filtros">
+    <campo asp-for="Busca" rotulo="@(pagar ? "Favorecido ou descrição" : "Pagador ou descrição")" tipo="search" classe="filtro" />
+    <campo asp-for="Status" rotulo="Situação" opcoes="PaginaBase.OpcoesEnum<StatusTitulo>()" vazio="Todas" classe="filtro" />
+    <campo asp-for="Conta" rotulo="Conta" opcoes="Model.Contas" vazio="Todas" classe="filtro" />
+    <campo asp-for="De" rotulo="Vence de" classe="filtro" /><campo asp-for="Ate" rotulo="Até" classe="filtro" /><button class="botao">Filtrar</button></form>
+<p class="resumo">@Model.Lista.TotalAberto.Moeda() em aberto@(Model.Lista.TotalVencido > 0 ? $", dos quais {Model.Lista.TotalVencido.Moeda()} vencidos" : ""). @Model.Lista.TotalQuitado.Moeda() @(pagar ? "pagos" : "recebidos") no filtro.</p>
+@if (Model.Lista.Pagina.Itens.Count == 0) { <p class="vazio">Nenhum lançamento com esses filtros.</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th>Vencimento</th><th>@(pagar ? "Favorecido" : "Pagador")</th><th>Descrição</th><th>Forma e conta</th><th class="n">Valor</th><th>Situação</th><th></th></tr></thead>
+<tbody>@foreach (var t in Model.Lista.Pagina.Itens) {
+    var liquido = t.ValorBruto + t.Encargos + t.Acrescimo - t.Desconto - t.TaxaCartao; var vencido = t.Status == StatusTitulo.ABERTO && t.DataVencimento < hoje;
+    <tr class="@(t.Status == StatusTitulo.CANCELADO ? "apagado" : "")"><td class="@(vencido ? "alerta" : "")">@t.DataVencimento.Dia()@(vencido ? " vencido" : "")</td><td>@t.Favorecido</td>
+    <td>@if (t.NotaFiscalId is { } nf) { <a href="/Notas/Ver/@nf">@t.Descricao</a> } else if (t.VendaId is { } vd) { <a href="/Salao/Conta/@vd">@t.Descricao</a> } else { @t.Descricao }@(t.TotalParcelas > 1 ? $" ({t.Parcela}/{t.TotalParcelas})" : "")</td><td>@t.MeioPagamento<small>@t.ContaCorrente</small></td>
+    <td class="n">@liquido.Moeda()@if (t.TaxaCartao > 0) { <small>taxa @t.TaxaCartao.Moeda()</small> }</td><td>@(t.Status == StatusTitulo.QUITADO ? $"{(pagar ? "Pago" : "Recebido")} em {t.DataPagamento.Dia()}" : t.Status.Rotulo())</td>
+    <td>@if (t.Status == StatusTitulo.ABERTO) { <div class="acoes"><button type="button" class="ligacao" data-quitar="@t.Id" data-titulo="@t.Favorecido: @t.Descricao" data-valor="@liquido.ToString("0.00", Formatos.Br)">@(pagar ? "Pagar" : "Receber")</button>
+        @if (t.NotaFiscalId is null && t.VendaId is null) { <form method="post" asp-page-handler="Cancelar" asp-route-id="@t.Id"><input type="hidden" name="volta" value="@url"><button class="ligacao perigo" data-confirmar="Cancelar este lançamento?">Cancelar</button></form> }</div> }</td></tr> }</tbody></table></div>
+<partial name="_Paginas" model="(Model.Lista.Pagina.Numero, Model.Lista.Pagina.TotalPaginas, Model.Lista.Pagina.Total)" /> }
+<dialog id="dlg-quitar" aria-labelledby="t-quitar"><form method="post" asp-page-handler="Quitar"><h2 id="t-quitar">@(pagar ? "Registrar pagamento" : "Registrar recebimento")</h2><p data-texto></p>
+    <input type="hidden" name="dados.Id"><input type="hidden" name="volta" value="@url">
+    <div class="campo"><label for="q-data">Data</label><input type="date" id="q-data" name="dados.DataPagamento" value="@hoje.ToString("yyyy-MM-dd")" max="@hoje.ToString("yyyy-MM-dd")" required></div>
+    <div class="campo"><label for="q-des">Desconto</label><input id="q-des" name="dados.Desconto" inputmode="decimal" value="0" data-soma="-1"></div><div class="campo"><label for="q-acr">Juros ou multa</label><input id="q-acr" name="dados.Acrescimo" inputmode="decimal" value="0" data-soma="1"></div>
+    <div class="campo"><label for="q-valor">Valor @(pagar ? "pago" : "recebido")</label><input id="q-valor" name="dados.ValorPago" inputmode="decimal" required></div>
+    <div class="campo"><label for="q-obs">Observação <span class="opcional">opcional</span></label><input id="q-obs" name="dados.Observacao"></div>
+    <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Confirmar</button></div></form></dialog>
+<dialog id="dlg-lancar" class="amplo" aria-labelledby="t-lancar"><form method="post" asp-page-handler="Lancar"><h2 id="t-lancar">@(pagar ? "Lançar despesa" : "Lançar receita")</h2>
+    <input type="hidden" name="dados.ChaveIdempotencia" value="@Guid.NewGuid()"><input type="hidden" name="volta" value="@url"><div class="campos">
+    <div class="campo"><label for="l-fav">@(pagar ? "Favorecido" : "Pagador")</label><input id="l-fav" name="dados.Favorecido" required minlength="2" maxlength="150"></div><div class="campo"><label for="l-desc">Descrição</label><input id="l-desc" name="dados.Descricao" required minlength="3" maxlength="200"></div>
+    <div class="campo"><label for="l-meio">Forma de pagamento</label><select id="l-meio" name="dados.MeioPagamentoId" required><option value="">Escolha</option>@foreach (var m in Model.Meios) { <option value="@m.Value">@m.Text</option> }</select></div>
+    <div class="campo"><label for="l-venc">Vencimento</label><input type="date" id="l-venc" name="dados.DataVencimento" required value="@hoje.ToString("yyyy-MM-dd")"></div><div class="campo"><label for="l-valor">Valor total</label><input id="l-valor" name="dados.ValorBruto" inputmode="decimal" required></div>
+    <div class="campo"><label for="l-parc">Parcelas mensais</label><input type="number" id="l-parc" name="dados.Parcelas" min="1" max="60" value="1"></div><div class="campo"><label for="l-enc">Encargos <span class="opcional">opcional</span></label><input id="l-enc" name="dados.Encargos" inputmode="decimal"></div><div class="campo"><label for="l-des">Desconto <span class="opcional">opcional</span></label><input id="l-des" name="dados.Desconto" inputmode="decimal"></div>
+    <div class="campo largo"><label for="l-obs">Observação <span class="opcional">opcional</span></label><input id="l-obs" name="dados.Observacao"></div></div>
+    <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Lançar</button></div></form></dialog>

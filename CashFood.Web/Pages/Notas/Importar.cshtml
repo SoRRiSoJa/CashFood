@@ -1,0 +1,56 @@
+@page "{id:guid}"
+@model ImportarModel
+@{
+    var nota = Model.Previa.Nota;
+    ViewData["Title"] = $"Conferir nota {nota.Numero}";
+    async Task Parcela(string i, LinhaParcela p)
+    {
+        <tr data-linha><td><input type="hidden" name="Parcelas.Index" value="@i"><input type="date" name="Parcelas[@i].Vencimento" value="@(p.Vencimento == default ? "" : p.Vencimento.ToString("yyyy-MM-dd"))" aria-label="Vencimento" required></td>
+        <td><input name="Parcelas[@i].Valor" value="@(p.Valor > 0 ? p.Valor.ToString("0.00", Formatos.Br) : "")" inputmode="decimal" aria-label="Valor da parcela" required></td>
+        <td><button type="button" class="ligacao perigo" data-remover>Remover</button></td></tr>
+        await Task.CompletedTask;
+    }
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Notas">Notas de entrada</a></p><h1>Conferir nota @nota.Numero, série @nota.Serie</h1>
+    <p>@nota.Emitente.RazaoSocial, CNPJ/CPF @Formatos.MascararDocumento(nota.Emitente.Documento). Emitida em @nota.DataEmissao.Dia().@(Model.Previa.FornecedorId is null ? " O fornecedor será cadastrado com os dados da nota." : "")</p></div></header>
+@foreach (var a in Model.Previa.Avisos) { <p class="aviso atencao">@a</p> }
+<form method="post">
+    <partial name="_Erros" />
+    <section class="bloco"><h2>Itens</h2>
+        <p>Ligue cada item da nota a um produto seu. O CashFood lembra a ligação na próxima nota deste fornecedor.</p>
+        <ol class="conferencia">
+        @for (var n = 0; n < Model.Previa.Itens.Count; n++)
+        {
+            var p = Model.Previa.Itens[n]; var x = p.Item; var l = Model.Itens.FirstOrDefault(i => i.NumeroItem == x.Numero) ?? new LinhaImportacao { NumeroItem = x.Numero, QtdeEmbalagem = p.QtdeEmbalagem };
+            <li data-item-nota data-un-compra="@x.UnidadeCompra" data-embalado="@(Unidades.DaNfe(x.UnidadeCompra) is null ? "sim" : "")">
+                <div class="origem"><strong>@x.Descricao</strong><span>@x.Quantidade.Qtd() @x.UnidadeCompra a @x.PrecoUnitario.Moeda(), total @x.ValorProdutos.Moeda()</span><span>Código @x.Codigo@(x.Gtin is null ? "" : $", GTIN {x.Gtin}")</span>
+                    @if (p.Vinculo != FormaVinculo.NENHUM) { <span class="sugestao">@(p.Vinculo == FormaVinculo.GTIN ? "Reconhecido pelo código de barras" : "Reconhecido de nota anterior")</span> }</div>
+                <input type="hidden" name="Itens[@n].NumeroItem" value="@x.Numero">
+                <div class="campo"><label for="p@(n)">Produto no estoque</label><select id="p@(n)" name="Itens[@n].ProdutoId" data-vinculo><option value="">Cadastrar como novo produto</option>@foreach (var pr in Model.Produtos) { <option value="@pr.Id" selected="@(pr.Id == l.ProdutoId)" data-un="@pr.UnidadeMedida.Rotulo()">@pr.Descricao</option> }</select></div>
+                <div class="campo"><label for="e@(n)">1 @x.UnidadeCompra equivale a</label><div class="sufixo"><input id="e@(n)" name="Itens[@n].QtdeEmbalagem" value="@l.QtdeEmbalagem.ToString("0.####", Formatos.Br)" inputmode="decimal" required data-embalagem><span data-un-estoque></span></div></div>
+                <div class="campo"><label for="r@(n)">Recebido</label><div class="sufixo"><input id="r@(n)" name="Itens[@n].QuantidadeRecebida" value="@l.QuantidadeRecebida.ToString("0.####", Formatos.Br)" inputmode="decimal" required data-recebida><span>@x.UnidadeCompra</span></div></div>
+                <p class="entra" data-entra aria-live="polite"></p>
+                <fieldset class="novo" data-novo><legend>Novo produto</legend>
+                    <div class="campo"><label for="nd@(n)">Descrição</label><input id="nd@(n)" name="Itens[@n].NovaDescricao" value="@l.NovaDescricao" maxlength="120"></div>
+                    <div class="campo"><label for="nt@(n)">Tipo</label><select id="nt@(n)" name="Itens[@n].NovoTipo">@foreach (var o in PaginaBase.OpcoesEnum(TipoProduto.INSUMO, TipoProduto.MERCADORIA)) { <option value="@o.Value" selected="@(o.Value == l.NovoTipo.ToString())">@o.Text</option> }</select></div>
+                    <div class="campo"><label for="nu@(n)">Unidade de estoque</label><select id="nu@(n)" name="Itens[@n].NovaUnidade" data-nova-un>@foreach (var o in PaginaBase.OpcoesEnum<UnidadeMedida>()) { <option value="@o.Value" selected="@(o.Value == l.NovaUnidade.ToString())">@o.Text</option> }</select></div>
+                    <div class="campo"><label for="ng@(n)">Grupo</label><select id="ng@(n)" name="Itens[@n].NovoGrupo"><option value="0">Escolha</option>@foreach (var o in Model.Grupos) { <option value="@o.Value" selected="@(o.Value == l.NovoGrupo.ToString())">@o.Text</option> }</select></div>
+                </fieldset>
+            </li>
+        }
+        </ol>
+    </section>
+    <div class="duas">
+        <section class="bloco"><h2>Total da nota</h2><dl class="totais">
+            <div><dt>Produtos</dt><dd>@nota.ValorProdutos.Moeda()</dd></div><div><dt>IPI</dt><dd>@nota.ValorIpi.Moeda()</dd></div><div><dt>ICMS ST</dt><dd>@nota.ValorIcmsSt.Moeda()</dd></div><div><dt>Frete, seguro e outras</dt><dd>@nota.OutrasDespesas.Moeda()</dd></div><div><dt>Desconto</dt><dd>− @nota.Desconto.Moeda()</dd></div><div class="saldo"><dt>Total</dt><dd>@nota.ValorNota.Moeda()</dd></div></dl></section>
+        <section class="bloco" data-editor><h2>Pagamento</h2>
+            <campo asp-for="DataRecebimento" rotulo="Data de recebimento" obrigatorio="true" />
+            <campo asp-for="MeioPagamentoId" rotulo="Forma de pagamento" opcoes="Model.Meios" vazio="@(nota.SemPagamento ? "Nota sem cobrança" : "Escolha")" obrigatorio="@(!nota.SemPagamento)" />
+            <table class="tabela edicao"><thead><tr><th>Vencimento</th><th>Valor</th><th><span class="so-leitor">Ação</span></th></tr></thead><tbody data-linhas>@for (var n = 0; n < Model.Parcelas.Count; n++) { await Parcela(n.ToString(), Model.Parcelas[n]); }</tbody></table>
+            <template data-modelo>@{ await Parcela("__i__", new LinhaParcela()); }</template>
+            <button type="button" class="botao" data-adicionar>Adicionar parcela</button>
+            <campo asp-for="Observacao" rotulo="Observação" />
+        </section>
+    </div>
+    <div class="acoes fixas"><a class="botao" href="/Notas">Conferir depois</a><button class="botao principal">Dar entrada no estoque</button></div>
+</form>

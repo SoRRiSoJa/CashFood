@@ -1,0 +1,14 @@
+@page "{id:long}"
+@model NotaModel
+@{ var n = Model.Dados.Nota; ViewData["Title"] = $"Nota {n.NumeroNota}"; }
+<header class="cabecalho"><div><p class="volta"><a href="/Notas">Notas de entrada</a></p><h1>Nota @n.NumeroNota, série @n.Serie</h1><p>@n.Fornecedor, emitida em @n.DataNota.Dia() e recebida em @n.DataRecebimento.Dia()</p>@if (n.ChaveAcesso is not null) { <p class="chave">Chave @n.ChaveAcesso</p> }</div></header>
+<div class="rolagem"><table class="tabela"><thead><tr><th>Produto</th><th class="n">Comprado</th><th class="n">Recebido</th><th class="n">Entrou no estoque</th><th class="n">Preço</th><th class="n">Total</th><th class="n">Custo unitário</th></tr></thead>
+<tbody>@foreach (var i in Model.Dados.Itens) { <tr><td>@i.Produto@if (i.DescricaoFornecedor is not null) { <small>@i.DescricaoFornecedor</small> }</td><td class="n">@i.QuantidadeCompra.Qtd() @i.UnidadeCompra</td><td class="n @(i.QuantidadeRecebida != i.QuantidadeCompra ? "alerta" : "")">@i.QuantidadeRecebida.Qtd() @i.UnidadeCompra</td><td class="n">@((i.QuantidadeRecebida * i.QtdeEmbalagem).Qtd()) @i.UnidadeEstoque.Rotulo()</td><td class="n">@i.PrecoCompra.Moeda()</td><td class="n">@i.ValorTotal.Moeda()</td><td class="n">@i.CustoUnitario.Custo()/@i.UnidadeEstoque.Rotulo()</td></tr> }</tbody></table></div>
+<div class="duas">
+<section class="bloco"><h2>Valores</h2><dl class="totais">
+    <div><dt>Produtos</dt><dd>@n.ValorTotalProdutos.Moeda()</dd></div><div><dt>IPI</dt><dd>@n.ValorTotalIpi.Moeda()</dd></div><div><dt>ICMS ST</dt><dd>@n.ValorIcmsSubst.Moeda()</dd></div><div><dt>Frete, seguro e outras</dt><dd>@n.OutrasDespesas.Moeda()</dd></div><div><dt>Desconto</dt><dd>− @n.Desconto.Moeda()</dd></div>
+    <div class="saldo"><dt>Total da nota</dt><dd>@n.ValorTotalNota.Moeda()</dd></div><div><dt>ICMS destacado</dt><dd>@n.ValorIcms.Moeda()</dd></div></dl>
+    @if (n.Observacao is not null) { <p>@n.Observacao</p> }</section>
+<section class="bloco"><h2>Contas a pagar</h2>@if (Model.Dados.Titulos.Count == 0) { <p class="vazio">Nota sem cobrança.</p> } else {
+    <table class="tabela"><thead><tr><th>Parcela</th><th>Vencimento</th><th>Situação</th><th class="n">Valor</th></tr></thead><tbody>@foreach (var t in Model.Dados.Titulos) { <tr><td>@t.Parcela/@t.TotalParcelas</td><td>@t.DataVencimento.Dia()</td><td>@t.Status.Rotulo()</td><td class="n">@t.ValorBruto.Moeda()</td></tr> }</tbody></table> }</section>
+</div>

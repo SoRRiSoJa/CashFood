@@ -1,0 +1,28 @@
+@page
+@model EntrarModel
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Entrar · CashFood</title>
+    <link rel="icon" href="~/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body class="entrada">
+<main>
+    <div class="planta" aria-hidden="true">
+        @DesenhoMesa.Svg(1, 4, 3) @DesenhoMesa.Svg(2, 2, 2) @DesenhoMesa.Svg(3, 8, 5) @DesenhoMesa.Svg(4, 6, 0) @DesenhoMesa.Svg(5, 4, 4) @DesenhoMesa.Svg(6, 2, 0)
+    </div>
+    <form method="post">
+        <h1>CashFood</h1>
+        <p>Entre com o usuário que a gerência criou para você.</p>
+        <partial name="_Erros" />
+        <input type="hidden" asp-for="Volta">
+        <campo asp-for="Login" rotulo="Usuário" obrigatorio="true" ctl-autocomplete="username" ctl-autocapitalize="none" ctl-autofocus="autofocus" />
+        <campo asp-for="Senha" rotulo="Senha" tipo="password" obrigatorio="true" ctl-autocomplete="current-password" />
+        <button class="botao principal" type="submit">Entrar</button>
+    </form>
+</main>
+</body>
+</html>
