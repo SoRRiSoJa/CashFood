@@ -111,6 +111,21 @@ public sealed class ApiTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Saldo_inicial_do_cadastro_entra_no_estoque_com_movimento()
+    {
+        var grupo = (await Http.ObterAsync<List<GrupoDto>>("grupos"))[0].Id;
+        ProdutoDados Dados(TipoProduto tipo) => new() { Descricao = $"Saldo {Guid.NewGuid():N}", Tipo = tipo, UnidadeMedida = UnidadeMedida.UN, GrupoId = grupo, PrecoCusto = 1.2m, EstoqueAtual = 50 };
+
+        var id = await Http.EnviarAsync<long>(Post, "produtos", Dados(TipoProduto.INSUMO));
+        Assert.Equal(50, await SaldoAsync(id));
+        var movimento = Assert.Single((await Http.ObterAsync<Pagina<MovimentoDto>>($"estoque/movimentos?produtoId={id}")).Itens);
+        Assert.Equal((OrigemMovimento.AJUSTE, 50m, "Saldo inicial"), (movimento.Origem, movimento.SaldoApos, movimento.Motivo));
+
+        // Ficha técnica não tem saldo próprio: recusa, em vez de ignorar o valor.
+        Assert.False((await Http.ChamarAsync(Post, "produtos", Dados(TipoProduto.FICHA_TECNICA))).IsSuccessStatusCode);
+    }
+
+    [Fact]
     public async Task Ultima_unidade_disputada_por_dois_lancamentos_vende_uma_vez()
     {
         var id = await NovoProdutoAsync(TipoProduto.MERCADORIA, UnidadeMedida.UN, 5);

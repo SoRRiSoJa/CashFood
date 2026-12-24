@@ -48,6 +48,7 @@ public sealed class ProdutoDados
     public string? Ncm { get; init; }
     public decimal PrecoCusto { get; init; }
     public decimal PrecoVenda { get; init; }
+    /// <summary>Na criação, é o saldo inicial. Na alteração é ignorado.</summary>
     public decimal EstoqueAtual { get; init; }
     public decimal EstoqueMinimo { get; init; }
     public long GrupoId { get; init; }
@@ -118,6 +119,7 @@ public sealed class ProdutoDadosValidator : AbstractValidator<ProdutoDados>
         RuleFor(p => p.QtdeEmbalagem).GreaterThan(0);
         RuleFor(p => p.PrecoCusto).GreaterThanOrEqualTo(0);
         RuleFor(p => p.PrecoVenda).GreaterThanOrEqualTo(0);
+        RuleFor(p => p.EstoqueAtual).GreaterThanOrEqualTo(0);
         RuleFor(p => p.EstoqueMinimo).GreaterThanOrEqualTo(0);
         RuleFor(p => p.GrupoId).GreaterThan(0).WithMessage("Selecione o grupo.");
         RuleFor(p => p.Tributacao).NotNull().ChildRules(t =>
@@ -138,7 +140,7 @@ public sealed class ProdutoDadosValidator : AbstractValidator<ProdutoDados>
     }
 }
 
-public sealed class ProdutoHandlers(IProdutoRepository produtos, IOutbox outbox) :
+public sealed class ProdutoHandlers(IProdutoRepository produtos, Estoque.EstoqueServico estoque, IOutbox outbox) :
     IRequestHandler<ListarProdutos, Resultado<Pagina<ProdutoResumo>>>,
     IRequestHandler<ObterProduto, Resultado<ProdutoDados>>,
     IRequestHandler<SalvarProduto, Resultado<long>>
@@ -163,6 +165,12 @@ public sealed class ProdutoHandlers(IProdutoRepository produtos, IOutbox outbox)
                 return Erro.Regra("produto_com_historico", "Tipo e unidade não podem mudar depois que o produto tem movimento ou composição.");
         }
         var salvo = await produtos.SalvarAsync(dados, ct);
+        // Na alteração o saldo enviado é ignorado: ele só muda por movimento.
+        if (atual is null && dados.EstoqueAtual > 0)
+        {
+            var inicial = await estoque.AjustarAsync(salvo, dados.EstoqueAtual, "Saldo inicial", ct);
+            if (!inicial.Sucesso) return inicial.Erro!;
+        }
         if (atual is not null && atual.PrecoCusto != dados.PrecoCusto) await outbox.PublicarAsync(new Cozinha.CustoProdutoAlterado(salvo), ct);
         return salvo;
     }
