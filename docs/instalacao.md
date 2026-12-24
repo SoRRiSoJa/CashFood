@@ -1,0 +1,87 @@
+# Instalação
+
+## Com Docker (recomendado)
+
+Requisitos: Docker 24 ou mais novo, com o plugin Compose. Cerca de 2 GB de disco para as imagens.
+
+1. Crie o arquivo de configuração:
+
+   ```bash
+   cp .env.example .env
+   openssl rand -hex 32    # rode uma vez para cada segredo
+   ```
+
+   | Variável | Para quê |
+   |---|---|
+   | `DB_SENHA` | Senha do PostgreSQL. Só vale na criação do volume |
+   | `JWT_CHAVE` | Assina os tokens. Mínimo de 32 caracteres; trocar encerra todas as sessões |
+   | `ADMIN_SENHA` | Senha inicial do usuário `admin`. Só é usada na primeira subida |
+   | `DEMO` | `true` carrega produtos, fichas, clientes e 30 dias de vendas fictícias |
+   | `SWAGGER` | `false` desliga o Swagger |
+   | `DB_PORTA`, `API_PORTA`, `WEB_PORTA` | Portas no computador (5433, 5180 e 5190) |
+
+2. Suba:
+
+   ```bash
+   docker compose up -d --build
+   docker compose ps          # db e api devem aparecer como healthy
+   ```
+
+   A API aplica as migrations e os seeds sozinha antes de aceitar conexões.
+
+3. Abra http://localhost:5190 e entre como `admin`.
+
+O banco e a API só escutam em `127.0.0.1`. O Web escuta em todas as interfaces, para os tablets do salão.
+Fora da rede local, coloque um proxy com HTTPS na frente do Web: o cookie de sessão viaja em texto claro sem ele.
+
+## Primeiros passos em uma casa nova
+
+1. **Sistema > Estabelecimento**: dados da empresa e a meta de CMV.
+2. **Sistema > Usuários**: um usuário por pessoa.
+3. **Financeiro > Formas de pagamento**: confira prazos e taxas da sua operadora de cartão.
+4. **Cadastros > Mesas** e **Grupos e categorias**.
+5. **Notas de entrada**: importe os XMLs das últimas compras. Isso já cadastra fornecedores, insumos e custos.
+6. **Cozinha > Fichas técnicas**: primeiro os pré-preparos, depois os pratos.
+7. **Caixa**: abra o turno. O salão fica liberado.
+
+## Desenvolvimento sem Docker para a aplicação
+
+Requer o SDK do .NET 11. O banco pode continuar no Compose.
+
+```bash
+docker compose up -d db
+export ConnectionStrings__CashFood="Host=localhost;Port=5433;Database=cashfood;Username=cashfood;Password=<DB_SENHA>"
+export Jwt__Chave="<JWT_CHAVE>" Seed__AdminSenha="<ADMIN_SENHA>"
+dotnet run --project CashFood.API      # http://localhost:5180
+dotnet run --project CashFood.Web      # em outro terminal, http://localhost:5190
+```
+
+## Backup e restauração
+
+```bash
+docker compose exec -T db pg_dump -U cashfood -Fc cashfood > cashfood.dump
+docker compose stop api web
+docker compose exec -T db pg_restore -U cashfood -d cashfood --clean --if-exists < cashfood.dump
+docker compose start api web
+```
+
+## Atualização
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Faça um backup antes. Migrations novas são aplicadas na subida.
+
+## Problemas comuns
+
+| Sintoma | Causa provável |
+|---|---|
+| `defina DB_SENHA no arquivo .env` | Falta o `.env` na raiz |
+| API reinicia com erro de senha do banco | `DB_SENHA` mudou depois que o volume foi criado. Volte a senha antiga ou altere-a no PostgreSQL |
+| API não sobe e acusa hash de migration | Um script já aplicado foi editado. Desfaça a edição e crie uma migration nova |
+| "O servidor não respondeu" no Web | A API ainda está subindo ou caiu: `docker compose logs api` |
+| Porta em uso | Troque `WEB_PORTA`, `API_PORTA` ou `DB_PORTA` no `.env` |
+
+`docker compose down` para tudo e mantém os dados. Com `-v`, apaga o banco.
