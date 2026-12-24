@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using CashFood.API.Comum;
@@ -13,6 +14,9 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
 using Serilog;
+
+// Valores e datas nas mensagens de erro saem no formato brasileiro, qualquer que seja o locale do servidor.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("pt-BR");
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSerilog((sp, c) => c.ReadFrom.Configuration(builder.Configuration).ReadFrom.Services(sp).Enrich.FromLogContext()

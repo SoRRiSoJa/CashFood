@@ -25,7 +25,8 @@ public sealed class PessoaDados
     public int? CidadeId { get; init; }
     public string? Uf { get; init; }
     public string? Email { get; init; }
-    public IReadOnlyList<TelefoneDto> Telefones { get; set; } = [];
+    // List, e não []: o binder de formulários preenche a coleção existente e ignora um array vazio.
+    public IReadOnlyList<TelefoneDto> Telefones { get; set; } = new List<TelefoneDto>();
 }
 
 public enum Papel { CLIENTE, FORNECEDOR }
