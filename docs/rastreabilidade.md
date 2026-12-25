@@ -1,6 +1,6 @@
 # Requisitos da ERS
 
-Resumo dos requisitos. O documento completo é a [ERS 2.1](ers/ERS-CashFood-2.1.pdf), que parte da [ERS original de 2017](ers/ERS-CashFood-1.0-original-2017.pdf), escrita para a versão em JavaFX. Na cópia pública da original, só um e-mail pessoal foi omitido.
+Resumo dos requisitos. O documento completo é a [ERS 2.2](ers/ERS-CashFood-2.2.pdf), que parte da [ERS original de 2017](ers/ERS-CashFood-1.0-original-2017.pdf), escrita para a versão em JavaFX. Na cópia pública da original, só um e-mail pessoal foi omitido.
 
 | Requisito | Tela | API |
 |---|---|---|
@@ -33,6 +33,7 @@ Resumo dos requisitos. O documento completo é a [ERS 2.1](ers/ERS-CashFood-2.1.
 | RF_S4 Faturamento | Relatórios > Faturamento | `/relatorios/faturamento` |
 | RF_S5, S6 Contas a pagar e a receber | filtros das telas de contas | `/titulos` |
 | RF_S7, S8 Ficha técnica e pré-preparo | Cozinha > Fichas técnicas | `/fichas-tecnicas` |
+| **RF_S9 Painel de indicadores** (novo) | Hoje | `/relatorios/painel` |
 
 As rotas da API começam em `/api/v1`. O RF_F30 e o RF_F27 estavam adiados na ERS de 2017 e entraram por decisão do dono do projeto.
 

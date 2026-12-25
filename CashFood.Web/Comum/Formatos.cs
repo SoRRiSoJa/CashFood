@@ -1,4 +1,5 @@
 using System.Globalization;
+using CashFood.Application.Relatorios;
 using CashFood.Application.Vendas;
 using CashFood.Domain.Comum;
 
@@ -9,10 +10,10 @@ public static class Formatos
     public static readonly CultureInfo Br = new("pt-BR");
     public static TimeZoneInfo Fuso { get; set; } = TimeZoneInfo.Utc;
 
-    public static string Moeda(this decimal v) => v.ToString("C2", Br);
+    public static string Moeda(this decimal v) => v.ToString("C2", Br).Replace(' ', '\u00a0');
     public static string Moeda(this decimal? v) => v?.Moeda() ?? "–";
     /// <summary>Custo por grama ou mililitro precisa de mais casas que um preço.</summary>
-    public static string Custo(this decimal v) => v is > 0 and < 0.1m ? $"R$ {v.ToString("0.0000", Br)}" : v.Moeda();
+    public static string Custo(this decimal v) => v is > 0 and < 0.1m ? $"R$\u00a0{v.ToString("0.0000", Br)}" : v.Moeda();
     public static string Qtd(this decimal v) => v.ToString("#,##0.####", Br);
     public static string Pct(this decimal v) => v.ToString("0.0", Br) + "%";
     public static string Pct(this decimal? v) => v?.Pct() ?? "–";
@@ -53,6 +54,7 @@ public static class Formatos
         OrigemMovimento.COMPRA => "Compra", OrigemMovimento.PRODUCAO => "Produção", OrigemMovimento.VENDA => "Venda", OrigemMovimento.ESTORNO => "Estorno", OrigemMovimento.AJUSTE => "Ajuste",
         SituacaoNfe.AUTORIZADA => "Autorizada", SituacaoNfe.DENEGADA => "Denegada", SituacaoNfe.CANCELADA => "Cancelada",
         StatusExtrato.PENDENTE => "Pendentes", StatusExtrato.CONCILIADO => "Conciliadas", StatusExtrato.IGNORADO => "Ignoradas",
+        PeriodoPainel.HOJE => "Hoje", PeriodoPainel.SETE_DIAS => "7 dias", PeriodoPainel.QUATRO_SEMANAS => "4 semanas",
         StatusMesa.LIVRE => "Livre", StatusMesa.OCUPADA => "Ocupada", StatusMesa.CONTA_PEDIDA => "Conta pedida",
         _ => valor.ToString()
     };

@@ -3,6 +3,7 @@
 Para instalar e fazer a primeira venda, veja o [README](../README.md).
 
 - [Preparar a casa](#preparar-a-casa)
+- [Hoje: os indicadores da casa](#hoje-os-indicadores-da-casa)
 - [Salão](#salão)
 - [Caixa](#caixa)
 - [Cozinha](#cozinha)
@@ -21,6 +22,34 @@ Faça uma vez, nesta ordem:
 4. **Ajustes > Formas de pagamento:** confira prazos e taxas. Os valores que vêm prontos são exemplos; use os do seu contrato com a operadora.
 5. **Estoque > Notas de entrada:** importe os XMLs das últimas compras. É o jeito mais rápido de cadastrar fornecedores, insumos e custos.
 6. **Cozinha > Fichas técnicas:** primeiro os pré-preparos, depois os pratos.
+
+## Hoje: os indicadores da casa
+
+A tela **Hoje** resume a operação para gerente e administrador. Escolha no alto **Hoje**, **7 dias** ou **4 semanas**. Ela se atualiza sozinha a cada minuto.
+
+**A comparação é sempre justa.** Às 15h de uma sexta, o faturamento é comparado com a média das últimas quatro sextas *até as 15h*. Em 7 dias e 4 semanas, a comparação é com o período anterior de mesmo tamanho. Sem histórico suficiente, aparece "sem histórico para comparar".
+
+| Indicador | Como é calculado | Para que serve |
+|---|---|---|
+| Gasto por pessoa | Faturamento ÷ pessoas informadas ao abrir as mesas | Saber se a equipe está oferecendo bebida, entrada e sobremesa |
+| Giro de mesas | Mesas fechadas ÷ mesas ativas, por dia de funcionamento | Saber se falta mesa ou se falta cliente |
+| CMV | Custo das fichas técnicas ÷ faturamento | Comparar com a meta definida em **Ajustes > Estabelecimento** |
+| Cancelamentos | Valor cancelado ÷ valor lançado | Notar erros de lançamento ou de cozinha. Reduzir a quantidade de um item não conta |
+| Quando a casa enche | Média de pessoas que chegam por hora e dia da semana, em 4 semanas | Montar a escala |
+| Dura, no ritmo atual | Valor em estoque ÷ consumo médio por dia em 4 semanas | Evitar dinheiro parado e falta |
+| Perdas em ajustes | Valor dos ajustes de estoque para baixo | Ver quanto se perde fora das vendas |
+| Saldo previsto | Saldo das contas − a pagar vencido e dos próximos 7 dias + a receber dos próximos 7 dias | Saber se o caixa aguenta a semana |
+
+**Cardápio: vende bem ou rende bem?** separa os produtos em quatro grupos, sempre com as últimas 4 semanas e comparando cada um com os da mesma categoria:
+
+| Grupo | O que fazer |
+|---|---|
+| Vende bem e rende bem | Manter como está e dar destaque |
+| Vende bem, rende pouco | Rever preço, porção ou custo |
+| Vende pouco, rende bem | Sugerir mais e mudar de lugar no cardápio |
+| Vende pouco e rende pouco | Repensar ou tirar |
+
+O CMV do painel é o **teórico**: o que deveria ter sido gasto segundo as fichas. Desperdício e porção maior só aparecem quando você conta o estoque e registra a diferença em **Estoque > Saldos**.
 
 ## Salão
 
@@ -168,6 +197,8 @@ No alto da página, compare o saldo do banco com o do CashFood. Se tudo estiver 
 - **CMV:** custo da mercadoria vendida, em porcentagem do preço. Um prato que custa R$ 7,80 e é vendido por R$ 22,00 tem CMV de 35,5%.
 - **Conciliação:** conferir o extrato do banco com o que está no sistema.
 - **Custo médio:** média ponderada entre o que havia no estoque e o que chegou.
+- **Giro de mesas:** quantas vezes cada mesa foi usada no dia.
+- **Permanência:** tempo entre abrir e fechar a mesa.
 - **Sangria:** retirada de dinheiro da gaveta.
 - **Suprimento:** reforço de dinheiro na gaveta.
 - **Turno:** o período entre abrir e fechar o caixa.

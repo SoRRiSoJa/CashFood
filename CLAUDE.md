@@ -23,7 +23,7 @@ ERP para restaurantes e lanchonetes, reescrito em C#/.NET 11 a partir da ERS "ER
 - **Salão e caixa** RF_F9 a F17, F19, F20, F21
 - **Financeiro** RF_F1 a F4, F28, F32 e **RF_F27 (conciliação OFX)** — adiado na ERS, incluído por decisão do dono do projeto
 - **SEFAZ** RF_F39 (busca de NF-e por fila e chave) e RF_B11 (certificado digital A1)
-- **Relatórios** RF_S1 a RF_S8
+- **Relatórios** RF_S1 a RF_S8 e **RF_S9 (painel de indicadores, tela Hoje)**
 - **Fora do escopo** (adiados na ERS 2.5): RF_F18, F22, F23, F24, F29, F31 — cupom fiscal/SAT, entregas, TEF
 
 ## Modelo de dados: o que mudou em relação à ERS
@@ -66,6 +66,9 @@ Chamadas à SEFAZ não são `ICommand` (sem transação aberta durante a rede). 
 
 **Conciliação.** O sistema sugere, a pessoa confirma. FITID não identifica linha (bancos repetem e trocam).
 Conciliar quita na data do banco; desfazer reabre o que quitou e apaga o que criou.
+
+**Painel (Hoje).** A comparação recua semanas inteiras e para na mesma hora; janela sem histórico completo não é comparada.
+CMV é o teórico, das fichas; perda é ajuste negativo de estoque. Cardápio: popular a partir de 70% da média da categoria, sempre em 4 semanas.
 
 **Pagamento.** Meio com prazo 0 gera título quitado; com prazo, título em aberto com o vencimento previsto.
 A mesa só fecha com saldo zero. Um caixa aberto por vez.

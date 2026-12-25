@@ -46,21 +46,39 @@ document.addEventListener("submit", e => {
 });
 addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 
-/* Dica dos gráficos */
-if ($("[data-dica]")) {
-    const dica = document.body.appendChild(el("div", { id: "dica", hidden: true }));
-    const mostrar = (g, x, y) => {
-        dica.textContent = g.dataset.dica;
-        dica.hidden = false;
-        dica.style.left = Math.min(Math.max(x - dica.offsetWidth / 2, 8), innerWidth - dica.offsetWidth - 8) + "px";
-        dica.style.top = Math.max(y - dica.offsetHeight - 12, 8) + "px";
-    };
-    $$("[data-dica]").forEach(g => {
-        g.addEventListener("pointermove", e => mostrar(g, e.clientX, e.clientY));
-        g.addEventListener("focus", () => { const r = g.getBoundingClientRect(); mostrar(g, r.left + r.width / 2, r.top + 24); });
-        for (const ev of ["pointerleave", "blur"]) g.addEventListener(ev, () => dica.hidden = true);
-    });
+/* Dica dos gráficos. Escuta o documento: o painel troca os gráficos ao se atualizar */
+const dica = document.body.appendChild(el("div", { id: "dica", hidden: true }));
+function mostrarDica(g, x, y) {
+    dica.textContent = g.dataset.dica;
+    dica.hidden = false;
+    dica.style.left = Math.min(Math.max(x - dica.offsetWidth / 2, 8), innerWidth - dica.offsetWidth - 8) + "px";
+    dica.style.top = Math.max(y - dica.offsetHeight - 12, 8) + "px";
 }
+document.addEventListener("pointermove", e => {
+    const g = e.target.closest?.("[data-dica]");
+    if (g) mostrarDica(g, e.clientX, e.clientY); else if (!document.activeElement?.closest("[data-dica]")) dica.hidden = true;
+});
+document.addEventListener("focusin", e => {
+    const g = e.target.closest("[data-dica]");
+    if (!g) return void (dica.hidden = true);
+    const r = g.getBoundingClientRect();
+    mostrarDica(g, r.left + r.width / 2, r.top + 24);
+});
+document.addEventListener("focusout", () => dica.hidden = true);
+
+/* Troca um trecho da página pela versão nova do servidor, sem atrapalhar quem está usando */
+function atualizarSozinho(alvo) {
+    setInterval(async () => {
+        if (document.hidden || $("dialog[open]") || alvo.contains(document.activeElement) || $("details[open]", alvo)) return;
+        try {
+            const r = await fetch(location.href);
+            if (!r.ok || r.redirected) return;
+            const novo = new DOMParser().parseFromString(await r.text(), "text/html").getElementById(alvo.id);
+            if (novo) alvo.replaceChildren(...novo.childNodes);
+        } catch { /* sem rede: tenta na próxima */ }
+    }, alvo.dataset.atualizar * 1000);
+}
+if ($("#painel")) atualizarSozinho($("#painel"));
 
 /* Linhas que se repetem (ingredientes, parcelas, telefones) */
 $$("[data-editor]").forEach(editor => {
@@ -102,15 +120,7 @@ if (mapa) {
         abrir(d);
         $("[name=pessoas]", d).select();
     });
-    setInterval(async () => {
-        if (document.hidden || $("dialog[open]") || mapa.contains(document.activeElement)) return;
-        try {
-            const r = await fetch("/Salao");
-            if (!r.ok || r.redirected) return;
-            const novo = new DOMParser().parseFromString(await r.text(), "text/html").getElementById("mapa");
-            if (novo) mapa.replaceChildren(...novo.childNodes);
-        } catch { /* sem rede: tenta na próxima */ }
-    }, mapa.dataset.atualizar * 1000);
+    atualizarSozinho(mapa);
 }
 
 /* Cardápio da mesa: monta a comanda aqui e lança de uma vez */

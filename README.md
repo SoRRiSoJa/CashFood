@@ -24,7 +24,7 @@ Sistema de gestão para restaurantes e lanchonetes. Controla as mesas, a cozinha
 
 | Comanda da mesa | Resumo do dia |
 |---|---|
-| ![Comanda e cardápio](docs/imagens/mesa.png) | ![Faturamento e contas do dia](docs/imagens/hoje.png) |
+| ![Comanda e cardápio](docs/imagens/mesa.png) | ![Painel de indicadores do dia](docs/imagens/hoje.png) |
 
 | Ficha técnica | Conferência da NF-e |
 |---|---|
@@ -145,7 +145,7 @@ O [guia de uso](docs/guia-de-uso.md) explica o resto: pré-preparos, combos, NF-
 
 | Menu | O que tem |
 |---|---|
-| **Hoje** | Resumo do dia e contas que estão vencendo |
+| **Hoje** | Painel de indicadores: vendas, salão, caixa, clientes, cozinha, estoque e financeiro, no dia, em 7 dias ou em 4 semanas |
 | **Salão** | Mesas, comandas e pagamentos |
 | **Caixa** | Abrir e fechar o turno, sangria e suprimento |
 | **Clientes** | Cadastro de clientes |
@@ -218,7 +218,8 @@ Sql                      migrations e seeds em SQL puro
 - Swagger: http://localhost:5180/swagger
 - Testes: `dotnet test` (precisa do SDK do .NET 11 e do Docker)
 - [Arquitetura](docs/arquitetura.md) · [Modelo de dados](docs/modelo-de-dados.md) · [Requisitos da ERS](docs/rastreabilidade.md) · [Rodar sem Docker](docs/instalacao.md#desenvolvimento-sem-docker-para-a-aplicação)
-- Especificação de requisitos: [ERS 2.1, versão atual (PDF)](docs/ers/ERS-CashFood-2.1.pdf) · [ERS original de 2017 (PDF)](docs/ers/ERS-CashFood-1.0-original-2017.pdf)
+- Especificação de requisitos: [ERS 2.2, versão atual (PDF)](docs/ers/ERS-CashFood-2.2.pdf) · [ERS original de 2017 (PDF)](docs/ers/ERS-CashFood-1.0-original-2017.pdf)
+- [Fonte da ERS](docs/ers/fonte/README.md): como editar e gerar o PDF
 
 **Branches:** o desenvolvimento acontece em `test`, `prd` recebe apenas pull requests vindos dela e `main` tem só a estrutura de pastas.
 

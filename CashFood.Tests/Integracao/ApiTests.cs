@@ -295,6 +295,55 @@ public sealed class ApiTests(ApiFixture api)
         Assert.NotEmpty((await Http.ObterAsync<FluxoCaixa>($"relatorios/fluxo-caixa?de={de}&ate={ate}")).Dias);
     }
 
+    private Task<Painel> PainelAsync(PeriodoPainel periodo = PeriodoPainel.HOJE) => Http.ObterAsync<Painel>($"relatorios/painel?periodo={periodo}");
+
+    [Fact]
+    public async Task Painel_acompanha_venda_cancelamento_e_perda()
+    {
+        var produto = await NovoProdutoAsync(TipoProduto.MERCADORIA, UnidadeMedida.UN, 12);
+        await Http.EnviarAsync<Nada>(Post, "estoque/ajustes", new AjustarEstoque(produto, 20, "Contagem"));
+        var antes = await PainelAsync();
+
+        var venda = await AbrirMesaAsync();
+        await LancarAsync(venda, produto, 3);
+        await LancarAsync(venda, produto, 1);
+        await Http.EnviarAsync<Nada>(Delete, $"salao/vendas/{venda}/itens/{(await VendaAsync(venda)).Itens[1].Id}");
+        var aberta = await PainelAsync();
+        Assert.Equal((antes.Salao.MesasOcupadas + 1, antes.Salao.EmAberto + 36, antes.Vendas.Faturamento), (aberta.Salao.MesasOcupadas, aberta.Salao.EmAberto, aberta.Vendas.Faturamento));
+
+        await QuitarAsync(venda);
+        var depois = await PainelAsync();
+        Assert.Equal((36m, 1m, 2m, 12m, 1m), (depois.Vendas.Faturamento - antes.Vendas.Faturamento, depois.Vendas.Vendas - antes.Vendas.Vendas, depois.Vendas.Pessoas - antes.Vendas.Pessoas,
+            depois.Vendas.Cancelado - antes.Vendas.Cancelado, depois.Vendas.ItensCancelados - antes.Vendas.ItensCancelados));
+        Assert.Equal(depois.Vendas.Faturamento, depois.Horas.Sum(h => h.Atual));
+        Assert.Equal(depois.Vendas.Faturamento, depois.Pagamentos.Sum(p => p.Total));
+        Assert.Equal(depois.Vendas.Faturamento, depois.Dias[^1].Faturamento);
+
+        // Ajuste para cima não é perda; para baixo, é.
+        var insumo = (await ProdutoAsync("Tomate")).Id;
+        var saldo = await SaldoAsync(insumo);
+        await Http.EnviarAsync<Nada>(Post, "estoque/ajustes", new AjustarEstoque(insumo, saldo + 100, "Contagem"));
+        Assert.Equal(depois.Estoque.Perdas, (await PainelAsync()).Estoque.Perdas);
+        await Http.EnviarAsync<Nada>(Post, "estoque/ajustes", new AjustarEstoque(insumo, saldo, "Estragou"));
+        Assert.True((await PainelAsync()).Estoque.Perdas > depois.Estoque.Perdas);
+    }
+
+    [Fact]
+    public async Task Painel_so_compara_periodos_com_historico_completo()
+    {
+        // A demonstração tem 28 dias: cobre a semana anterior, mas não as quatro semanas anteriores.
+        var semana = await PainelAsync(PeriodoPainel.SETE_DIAS);
+        Assert.True(semana.Comparacao!.Faturamento > 0);
+        Assert.True(semana.Giro > 0);
+        Assert.Equal(semana.Vendas.Faturamento, semana.Dias.TakeLast(7).Sum(d => d.Faturamento));
+        Assert.Null((await PainelAsync(PeriodoPainel.QUATRO_SEMANAS)).Comparacao);
+
+        var hoje = await PainelAsync();
+        Assert.Equal(7, hoje.Chegadas.Select(c => c.Dia).Distinct().Count());
+        Assert.NotEmpty(hoje.Cardapio);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Http.ChamarAsync(Get, "relatorios/painel?periodo=99")).StatusCode);
+    }
+
     [Fact]
     public async Task Swagger_desligado_por_padrao_e_saude_publica()
     {
