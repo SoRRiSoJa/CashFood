@@ -14,11 +14,12 @@ namespace CashFood.Web.Pages;
 public sealed class InicioModel(ApiCliente api) : PaginaBase(api)
 {
     public Painel Painel { get; private set; } = null!;
+    [BindProperty(SupportsGet = true)] public PeriodoPainel Periodo { get; set; }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         if (!Gerencia) return Redirect("/Salao");
-        Painel = await Api.ObterAsync<Painel>("relatorios/painel", ct);
+        Painel = await Api.ObterAsync<Painel>($"relatorios/painel?periodo={(Enum.IsDefined(Periodo) ? Periodo : PeriodoPainel.HOJE)}", ct);
         return Page();
     }
 }

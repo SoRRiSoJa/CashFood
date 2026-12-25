@@ -63,7 +63,7 @@ public sealed class TitulosController(ISender m) : ApiController(m)
 [Authorize(Roles = Perfis.Gerencia)]
 public sealed class RelatoriosController(ISender m) : ApiController(m)
 {
-    [HttpGet("painel")] public Task<ActionResult<Painel>> Painel(CancellationToken ct) => Enviar(new ObterPainel(), ct);
+    [HttpGet("painel")] public Task<ActionResult<Painel>> Painel(CancellationToken ct, PeriodoPainel periodo = PeriodoPainel.HOJE) => Enviar(new ObterPainel(periodo), ct);
     [HttpGet("ranking")] public Task<ActionResult<IReadOnlyList<RankingProduto>>> Ranking(DateOnly de, DateOnly ate, CancellationToken ct, OrdemRanking ordem = OrdemRanking.QUANTIDADE, int limite = 50) =>
         Enviar(new RelatorioRanking(de, ate, ordem, limite), ct);
     [HttpGet("fluxo-caixa")] public Task<ActionResult<FluxoCaixa>> Fluxo(DateOnly de, DateOnly ate, long? contaCorrenteId, CancellationToken ct) => Enviar(new RelatorioFluxoCaixa(de, ate, contaCorrenteId), ct);

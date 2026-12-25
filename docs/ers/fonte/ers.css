@@ -1,0 +1,25 @@
+@font-face{font-family:"Public Sans";src:url("fontes/public-sans.woff2") format("woff2");font-weight:100 900}
+@page{size:A4;margin:18mm 18mm 18mm;@bottom-left{content:"CashFood · Especificação de Requisitos de Software · versão 2.2";font:400 8pt "Public Sans";color:#52646b}@bottom-right{content:counter(page);font:600 9pt "Public Sans";color:#17252a}}
+@page capa{margin:0;@bottom-left{content:""}@bottom-right{content:""}}
+*{box-sizing:border-box}body{margin:0;font:400 9.8pt/1.46 "Public Sans",sans-serif;color:#17252a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+p{margin:0 0 2.6mm;orphans:3;widows:3}ul,ol{margin:0 0 3mm;padding-left:5.5mm}li{margin-bottom:1mm}
+h1,h2,h3,h4{line-height:1.25;break-after:avoid;margin:0;text-wrap:balance}
+h1{font-size:20pt;font-weight:680;break-before:page;padding-bottom:3mm;border-bottom:2px solid #0b6b5e;margin-bottom:6mm}
+h2{font-size:14pt;font-weight:660;margin:5.5mm 0 2mm}h3{font-size:11.5pt;font-weight:660;margin:4mm 0 1.5mm}h4{font-size:10pt;margin:4mm 0 1.5mm}
+h1 span,h2 span,h3 span{color:#0b6b5e}
+.capa{page:capa;height:297mm;padding:0 22mm;display:flex;flex-direction:column;break-after:page}
+.capa .faixa{margin:0 -22mm;padding:14mm 22mm;background:#12292e;color:#fff;display:flex;align-items:center;gap:4mm;font-size:15pt}.capa .faixa img{width:12mm;height:12mm}
+.capa .tit{margin:52mm 0 auto}.capa h1{break-before:auto;border:0;font-size:46pt;margin:2mm 0;padding:0;letter-spacing:-.02em}.capa .doc{font-size:15pt;color:#0b6b5e;font-weight:600;margin:0}.capa .sub{font-size:14pt;color:#52646b}
+.capa dl{display:grid;grid-template-columns:1fr 1fr;gap:6mm 10mm;margin:0 0 24mm;border-top:1px solid #84939a;padding-top:7mm}dt{font-size:8.5pt;color:#52646b}dd{margin:0;font-weight:600}
+.sumario,.hist{break-after:page}.sumario ol{list-style:none;padding:0;font-size:9pt;line-height:1.3}.sumario li{margin:0}.sumario a{display:flex;align-items:baseline;color:inherit;text-decoration:none;padding:.32mm 0}.sumario .pt{flex:1;border-bottom:1px dotted #84939a;margin:0 2mm}.sumario .n1{font-weight:680;margin-top:1.9mm}.sumario .n2{padding-left:5mm}.sumario .n3{padding-left:12mm;font-size:8.4pt;color:#52646b}.semnum{font-size:20pt;margin:0 0 6mm}
+table{border-collapse:collapse;width:100%;font-size:8.7pt;line-height:1.4;margin:2mm 0 4mm}caption{text-align:left;font-size:8.7pt;color:#52646b;padding-bottom:1.5mm;break-after:avoid}
+th{text-align:left;background:#12292e;color:#fff;font-weight:600;padding:1.4mm 2mm;vertical-align:bottom}td{padding:1.1mm 2mm;border-bottom:1px solid #d5dcdf;vertical-align:top}tr{break-inside:avoid}thead{display:table-header-group}
+table.cent td:nth-child(n+2),table.cent th:nth-child(n+2){text-align:center}
+.uc{break-inside:avoid;border:1px solid #84939a;margin:1mm 0 6mm}.uc th{background:#eef3f3;color:#17252a;width:27mm;vertical-align:top;border-bottom:1px solid #d5dcdf}.uc ol{padding-left:4.5mm;margin:0}.uc li{margin:0 0 .4mm}.uc .fa p{margin:0 0 .8mm;padding-left:8mm;text-indent:-8mm}.uc .fa b{display:inline-block;width:8mm;text-indent:0}
+figure{margin:3mm 0 6mm;break-inside:avoid;text-align:center}figure img{max-width:100%;max-height:112mm;border:1px solid #84939a;border-radius:1.5mm}figure svg{max-width:100%;height:auto;max-height:225mm}figcaption{font-size:8.7pt;color:#52646b;margin-top:1.5mm;text-align:center}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-items:start}.par figure{margin:0 0 4mm}.tres{display:flex;gap:8mm;justify-content:center}.tres img{width:46mm}.med img{max-height:96mm}
+.nota{background:#fdf0d0;padding:3mm 4mm;margin:2mm 0 5mm;break-inside:avoid}.nota p{margin:0}
+.st{font-weight:650;white-space:nowrap}.Atendido{color:#085046}.Novo{color:#1f4e8c}.Adiado{color:#93301c}
+.nb{white-space:nowrap}.dic{font-size:8pt}.dic td{padding:.8mm 2mm}.dic td:first-child,.dic td:nth-child(2){white-space:nowrap}.quebra{break-before:page}
+svg text{font-family:"Public Sans"}.ucd{width:100%}
+.junto{break-inside:avoid}.cola{break-after:avoid;margin-bottom:1mm}

@@ -5,21 +5,24 @@ using Microsoft.AspNetCore.Html;
 
 namespace CashFood.Web.Comum;
 
-public sealed record Barra(string Rotulo, decimal Valor, string Dica, bool Destaque = false);
+/// <param name="Referencia">Valor habitual, desenhado como um traço sobre a barra.</param>
+public sealed record Barra(string Rotulo, decimal Valor, string Dica, bool Destaque = false, decimal? Referencia = null);
 
 /// <summary>Gráficos em SVG gerados no servidor. Cada barra tem área de toque maior que ela e dica no foco e no passar do mouse.</summary>
 public static class Graficos
 {
     private const int Largura = 760, Altura = 240, Topo = 24, Base = 206, Esquerda = 58;
+    /// <summary>Para gráficos que ocupam meia página: o texto não encolhe junto com o desenho.</summary>
+    public const int Meia = 500;
 
-    public static IHtmlContent Barras(string nome, IReadOnlyList<Barra> dados)
+    public static IHtmlContent Barras(string nome, IReadOnlyList<Barra> dados, int larguraTotal = Largura)
     {
-        var (maximo, passo) = Escala(dados.Count == 0 ? 0 : dados.Max(b => b.Valor));
-        var sb = Abrir(nome);
-        for (decimal v = 0; v <= maximo; v += passo) Grade(sb, v, Y(v, maximo));
-        var vao = (decimal)(Largura - Esquerda) / Math.Max(dados.Count, 1);
+        var (maximo, passo) = Escala(dados.Count == 0 ? 0 : dados.Max(b => Math.Max(b.Valor, b.Referencia ?? 0)));
+        var sb = Abrir(nome, larguraTotal);
+        for (decimal v = 0; v <= maximo; v += passo) Grade(sb, v, Y(v, maximo), larguraTotal);
+        var vao = (decimal)(larguraTotal - Esquerda) / Math.Max(dados.Count, 1);
         var largura = Math.Min(vao - 4, 34);
-        var cadaRotulo = (int)Math.Ceiling(dados.Count / 14m);
+        var cadaRotulo = (int)Math.Ceiling(dados.Count * 50m / (larguraTotal - Esquerda));
         for (var i = 0; i < dados.Count; i++)
         {
             var b = dados[i];
@@ -27,6 +30,8 @@ public static class Graficos
             var y = Y(b.Valor, maximo);
             sb.Append(CultureInfo.InvariantCulture, $"<g class=\"barra{(b.Destaque ? " destaque" : "")}\" tabindex=\"0\" data-dica=\"{E(b.Dica)}\" role=\"img\" aria-label=\"{E(b.Dica)}\"><rect class=\"toque\" x=\"{x:0.#}\" y=\"{Topo}\" width=\"{vao:0.#}\" height=\"{Base - Topo}\"/>");
             if (b.Valor > 0) sb.Append(CultureInfo.InvariantCulture, $"<path d=\"{Coluna(x + (vao - largura) / 2, y, largura, Base)}\"/>");
+            if (b.Referencia is > 0 and var habitual)
+                sb.Append(CultureInfo.InvariantCulture, $"<line class=\"habitual\" x1=\"{x + 2:0.#}\" x2=\"{x + vao - 2:0.#}\" y1=\"{Y(habitual, maximo):0.#}\" y2=\"{Y(habitual, maximo):0.#}\"/>");
             sb.Append("</g>");
             if (i % cadaRotulo == 0) sb.Append(CultureInfo.InvariantCulture, $"<text x=\"{x + vao / 2:0.#}\" y=\"{Base + 20}\" text-anchor=\"middle\">{E(b.Rotulo)}</text>");
         }
@@ -79,11 +84,11 @@ public static class Graficos
         return (Math.Ceiling(maior / passo) * passo, passo);
     }
 
-    private static StringBuilder Abrir(string nome) =>
-        new($"<div class=\"quadro\"><svg class=\"grafico\" viewBox=\"0 0 {Largura} {Altura}\" role=\"group\" aria-label=\"{E(nome)}\">");
+    private static StringBuilder Abrir(string nome, int largura = Largura) =>
+        new($"<div class=\"quadro\"><svg class=\"grafico{(largura < Largura ? " meia" : "")}\" viewBox=\"0 0 {largura} {Altura}\" role=\"group\" aria-label=\"{E(nome)}\">");
 
-    private static void Grade(StringBuilder sb, decimal valor, decimal y) => sb.Append(CultureInfo.InvariantCulture,
-        $"<line x1=\"{Esquerda}\" x2=\"{Largura}\" y1=\"{y:0.#}\" y2=\"{y:0.#}\"{(valor == 0 ? " class=\"zero\"" : "")}/><text x=\"{Esquerda - 8}\" y=\"{y + 4:0.#}\" text-anchor=\"end\">{valor.ToString(Math.Abs(valor) >= 1000 ? "0,.#' mil'" : "0.##", Formatos.Br)}</text>");
+    private static void Grade(StringBuilder sb, decimal valor, decimal y, int largura = Largura) => sb.Append(CultureInfo.InvariantCulture,
+        $"<line x1=\"{Esquerda}\" x2=\"{largura}\" y1=\"{y:0.#}\" y2=\"{y:0.#}\"{(valor == 0 ? " class=\"zero\"" : "")}/><text x=\"{Esquerda - 8}\" y=\"{y + 4:0.#}\" text-anchor=\"end\">{valor.ToString(Math.Abs(valor) >= 1000 ? "0,.#' mil'" : "0.##", Formatos.Br)}</text>");
 
     private static HtmlString Fechar(StringBuilder sb) => new(sb.Append("</svg></div>").ToString());
     private static string E(string texto) => WebUtility.HtmlEncode(texto);

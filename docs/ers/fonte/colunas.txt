@@ -1,0 +1,366 @@
+banco|id|integer||NO
+banco|nome|character varying|120|NO
+caixa|id|bigint||NO
+caixa|usuario_id|bigint||NO
+caixa|conta_corrente_id|bigint||NO
+caixa|aberto_em|timestamp with time zone||NO
+caixa|fechado_em|timestamp with time zone||YES
+caixa|fechado_por|bigint||YES
+caixa|valor_inicial|numeric|14,2|NO
+caixa|valor_informado|numeric|14,2|YES
+caixa|valor_esperado|numeric|14,2|YES
+caixa|status|character varying|12|NO
+caixa_movimento|id|bigint||NO
+caixa_movimento|caixa_id|bigint||NO
+caixa_movimento|tipo|character varying|10|NO
+caixa_movimento|valor|numeric|14,2|NO
+caixa_movimento|observacao|character varying|200|NO
+caixa_movimento|titulo_id|bigint||YES
+caixa_movimento|usuario_id|bigint||NO
+caixa_movimento|data|timestamp with time zone||NO
+categoria|id|bigint||NO
+categoria|descricao|character varying|80|NO
+certificado_digital|id|smallint||NO
+certificado_digital|titular|character varying|200|NO
+certificado_digital|documento|character varying|14|NO
+certificado_digital|valido_ate|timestamp with time zone||NO
+certificado_digital|conteudo|bytea||NO
+certificado_digital|usuario_id|bigint||NO
+certificado_digital|enviado_em|timestamp with time zone||NO
+chave_idempotencia|chave|uuid||NO
+chave_idempotencia|operacao|character varying|80|NO
+chave_idempotencia|criado_em|timestamp with time zone||NO
+cidade|id|integer||NO
+cidade|nome|character varying|100|NO
+cidade|uf|character|2|NO
+cliente|pessoa_id|bigint||NO
+cliente|observacao|text||YES
+cliente|ativo|boolean||NO
+combo_item|id|bigint||NO
+combo_item|combo_id|bigint||NO
+combo_item|etapa|integer||NO
+combo_item|etapa_descricao|character varying|60|NO
+combo_item|produto_id|bigint||NO
+combo_item|quantidade|numeric|14,4|NO
+combo_item|valor_adicional|numeric|14,2|NO
+conta_corrente|id|bigint||NO
+conta_corrente|descricao|character varying|80|NO
+conta_corrente|agencia|character varying|10|YES
+conta_corrente|conta|character varying|20|YES
+conta_corrente|banco_id|integer||YES
+conta_corrente|conta_caixa|boolean||NO
+conta_corrente|saldo_inicial|numeric|14,2|NO
+conta_corrente|ativo|boolean||NO
+estado|uf|character|2|NO
+estado|nome|character varying|60|NO
+extrato_importacao|id|bigint||NO
+extrato_importacao|conta_corrente_id|bigint||NO
+extrato_importacao|arquivo|character varying|150|NO
+extrato_importacao|data_inicio|date||NO
+extrato_importacao|data_fim|date||NO
+extrato_importacao|saldo|numeric|14,2|YES
+extrato_importacao|saldo_em|date||YES
+extrato_importacao|novos|integer||NO
+extrato_importacao|repetidos|integer||NO
+extrato_importacao|usuario_id|bigint||NO
+extrato_importacao|criado_em|timestamp with time zone||NO
+extrato_lancamento|id|bigint||NO
+extrato_lancamento|importacao_id|bigint||NO
+extrato_lancamento|conta_corrente_id|bigint||NO
+extrato_lancamento|data|date||NO
+extrato_lancamento|valor|numeric|14,2|NO
+extrato_lancamento|descricao|character varying|200|NO
+extrato_lancamento|fitid|character varying|255|YES
+extrato_lancamento|status|character varying|10|NO
+extrato_lancamento|usuario_id|bigint||YES
+extrato_lancamento|resolvido_em|timestamp with time zone||YES
+extrato_titulo|titulo_id|bigint||NO
+extrato_titulo|lancamento_id|bigint||NO
+extrato_titulo|origem|character varying|10|NO
+extrato_titulo|desconto_anterior|numeric|14,2|NO
+extrato_titulo|acrescimo_anterior|numeric|14,2|NO
+ficha_tecnica|id|bigint||NO
+ficha_tecnica|produto_id|bigint||NO
+ficha_tecnica|versao|integer||NO
+ficha_tecnica|rendimento|numeric|14,4|NO
+ficha_tecnica|porcoes|integer||YES
+ficha_tecnica|tempo_preparo|integer||YES
+ficha_tecnica|modo_preparo|text||YES
+ficha_tecnica|custo_total|numeric|14,4|NO
+ficha_tecnica|ativo|boolean||NO
+ficha_tecnica|usuario_id|bigint||YES
+ficha_tecnica|criado_em|timestamp with time zone||NO
+ficha_tecnica_item|id|bigint||NO
+ficha_tecnica_item|ficha_id|bigint||NO
+ficha_tecnica_item|produto_id|bigint||NO
+ficha_tecnica_item|quantidade|numeric|14,4|NO
+ficha_tecnica_item|unidade_medida|character varying|4|NO
+ficha_tecnica_item|fator_correcao|numeric|6,3|NO
+ficha_tecnica_item|custo|numeric|14,4|NO
+ficha_tecnica_item|ordem|integer||NO
+fornecedor|pessoa_id|bigint||NO
+fornecedor|observacao|text||YES
+fornecedor|ativo|boolean||NO
+fornecedor_produto|fornecedor_id|bigint||NO
+fornecedor_produto|codigo_fornecedor|character varying|60|NO
+fornecedor_produto|unidade_compra|character varying|10|NO
+fornecedor_produto|produto_id|bigint||NO
+fornecedor_produto|qtde_embalagem|numeric|14,4|NO
+fornecedor_produto|atualizado_em|timestamp with time zone||NO
+funcionario|pessoa_id|bigint||NO
+funcionario|ctps|character varying|20|YES
+funcionario|salario_inicial|numeric|12,2|NO
+funcionario|salario_atual|numeric|12,2|NO
+funcionario|vale_refeicao_dia|numeric|8,2|NO
+funcionario|vale_transporte_dia|numeric|8,2|NO
+funcionario|data_admissao|date||NO
+funcionario|data_demissao|date||YES
+funcionario|ativo|boolean||NO
+grupo|id|bigint||NO
+grupo|descricao|character varying|80|NO
+grupo|categoria_id|bigint||NO
+inbox_mensagem|mensagem_id|uuid||NO
+inbox_mensagem|consumidor|character varying|80|NO
+inbox_mensagem|processado_em|timestamp with time zone||NO
+meio_pagamento|id|bigint||NO
+meio_pagamento|descricao|character varying|80|NO
+meio_pagamento|tipo|character varying|20|NO
+meio_pagamento|prazo_recebimento|integer||NO
+meio_pagamento|max_parcelas|integer||NO
+meio_pagamento|taxa|numeric|7,4|NO
+meio_pagamento|conta_corrente_id|bigint||NO
+meio_pagamento|ativo|boolean||NO
+mesa|id|bigint||NO
+mesa|numero|integer||NO
+mesa|capacidade|integer||NO
+mesa|ativo|boolean||NO
+movimento_estoque|id|bigint||NO
+movimento_estoque|produto_id|bigint||NO
+movimento_estoque|tipo|character varying|7|NO
+movimento_estoque|origem|character varying|12|NO
+movimento_estoque|quantidade|numeric|16,4|NO
+movimento_estoque|saldo_apos|numeric|16,4|NO
+movimento_estoque|custo_unitario|numeric|14,6|NO
+movimento_estoque|motivo|character varying|200|YES
+movimento_estoque|venda_item_id|bigint||YES
+movimento_estoque|producao_id|bigint||YES
+movimento_estoque|nota_fiscal_id|bigint||YES
+movimento_estoque|usuario_id|bigint||NO
+movimento_estoque|criado_em|timestamp with time zone||NO
+nfe_destinada|chave_acesso|character varying|44|NO
+nfe_destinada|emitente_documento|character varying|14|NO
+nfe_destinada|emitente|character varying|150|NO
+nfe_destinada|numero_nota|character varying|15|NO
+nfe_destinada|serie|character varying|5|NO
+nfe_destinada|data_emissao|date||NO
+nfe_destinada|valor_total|numeric|14,2|NO
+nfe_destinada|situacao|character varying|10|NO
+nfe_destinada|ciencia_em|timestamp with time zone||YES
+nfe_destinada|xml|text||YES
+nfe_destinada|recebida_em|timestamp with time zone||NO
+nfe_importacao|id|uuid||NO
+nfe_importacao|chave_acesso|character varying|44|NO
+nfe_importacao|emitente|character varying|150|NO
+nfe_importacao|numero_nota|character varying|15|NO
+nfe_importacao|valor_total|numeric|14,2|NO
+nfe_importacao|xml|text||NO
+nfe_importacao|status|character varying|10|NO
+nfe_importacao|nota_fiscal_id|bigint||YES
+nfe_importacao|usuario_id|bigint||NO
+nfe_importacao|recebido_em|timestamp with time zone||NO
+nfe_importacao|processado_em|timestamp with time zone||YES
+nota_fiscal|id|bigint||NO
+nota_fiscal|origem|character varying|6|NO
+nota_fiscal|chave_acesso|character varying|44|YES
+nota_fiscal|numero_nota|character varying|15|NO
+nota_fiscal|serie|character varying|5|NO
+nota_fiscal|fornecedor_id|bigint||NO
+nota_fiscal|data_pedido|date||YES
+nota_fiscal|data_nota|date||NO
+nota_fiscal|data_recebimento|date||NO
+nota_fiscal|base_calculo_icms|numeric|14,2|NO
+nota_fiscal|valor_icms|numeric|14,2|NO
+nota_fiscal|base_icms_subst|numeric|14,2|NO
+nota_fiscal|valor_icms_subst|numeric|14,2|NO
+nota_fiscal|valor_total_ipi|numeric|14,2|NO
+nota_fiscal|outras_despesas|numeric|14,2|NO
+nota_fiscal|desconto|numeric|14,2|NO
+nota_fiscal|valor_total_produtos|numeric|14,2|NO
+nota_fiscal|valor_total_nota|numeric|14,2|NO
+nota_fiscal|observacao|text||YES
+nota_fiscal|usuario_id|bigint||NO
+nota_fiscal|criado_em|timestamp with time zone||NO
+nota_fiscal_item|id|bigint||NO
+nota_fiscal_item|nota_fiscal_id|bigint||NO
+nota_fiscal_item|numero_item|integer||NO
+nota_fiscal_item|produto_id|bigint||NO
+nota_fiscal_item|codigo_fornecedor|character varying|60|YES
+nota_fiscal_item|descricao_fornecedor|character varying|200|YES
+nota_fiscal_item|unidade_compra|character varying|10|NO
+nota_fiscal_item|quantidade_compra|numeric|14,4|NO
+nota_fiscal_item|quantidade_recebida|numeric|14,4|NO
+nota_fiscal_item|qtde_embalagem|numeric|14,4|NO
+nota_fiscal_item|preco_compra|numeric|16,6|NO
+nota_fiscal_item|valor_ipi|numeric|14,2|NO
+nota_fiscal_item|valor_icms_subst|numeric|14,2|NO
+nota_fiscal_item|outras_despesas|numeric|14,2|NO
+nota_fiscal_item|desconto|numeric|14,2|NO
+nota_fiscal_item|valor_total|numeric|14,2|NO
+nota_fiscal_item|custo_unitario|numeric|14,6|NO
+outbox_mensagem|id|uuid||NO
+outbox_mensagem|tipo|character varying|80|NO
+outbox_mensagem|conteudo|jsonb||NO
+outbox_mensagem|criado_em|timestamp with time zone||NO
+outbox_mensagem|processado_em|timestamp with time zone||YES
+outbox_mensagem|tentativas|integer||NO
+outbox_mensagem|proxima_tentativa|timestamp with time zone||NO
+outbox_mensagem|ultimo_erro|text||YES
+parametros_sistema|id|smallint||NO
+parametros_sistema|razao_social|character varying|150|NO
+parametros_sistema|nome_fantasia|character varying|150|NO
+parametros_sistema|cnpj|character varying|14|YES
+parametros_sistema|inscricao_estadual|character varying|20|YES
+parametros_sistema|email|character varying|150|YES
+parametros_sistema|telefone|character varying|20|YES
+parametros_sistema|endereco|character varying|150|YES
+parametros_sistema|numero|character varying|10|YES
+parametros_sistema|complemento|character varying|80|YES
+parametros_sistema|bairro|character varying|80|YES
+parametros_sistema|cep|character varying|8|YES
+parametros_sistema|cidade_id|integer||YES
+parametros_sistema|logo|bytea||YES
+parametros_sistema|cmv_alvo|numeric|5,2|NO
+pessoa|id|bigint||NO
+pessoa|natureza|character|1|NO
+pessoa|nome|character varying|150|NO
+pessoa|nome_fantasia|character varying|150|YES
+pessoa|documento|character varying|14|YES
+pessoa|rg|character varying|20|YES
+pessoa|inscricao_estadual|character varying|20|YES
+pessoa|sexo|character varying|10|YES
+pessoa|data_nascimento|date||YES
+pessoa|endereco|character varying|150|YES
+pessoa|numero|character varying|10|YES
+pessoa|complemento|character varying|80|YES
+pessoa|bairro|character varying|80|YES
+pessoa|cep|character varying|8|YES
+pessoa|cidade_id|integer||YES
+pessoa|email|character varying|150|YES
+pessoa|criado_em|timestamp with time zone||NO
+pessoa|atualizado_em|timestamp with time zone||NO
+producao|id|bigint||NO
+producao|ficha_id|bigint||NO
+producao|produto_id|bigint||NO
+producao|data_producao|date||NO
+producao|validade|date||YES
+producao|rendimento_previsto|numeric|14,4|NO
+producao|rendimento_real|numeric|14,4|NO
+producao|custo_total|numeric|14,4|NO
+producao|observacao|text||YES
+producao|usuario_id|bigint||NO
+producao|criado_em|timestamp with time zone||NO
+produto|id|bigint||NO
+produto|codigo_referencia|character varying|30|NO
+produto|descricao|character varying|150|NO
+produto|gtin|character varying|14|YES
+produto|tipo|character varying|20|NO
+produto|unidade_medida|character varying|4|NO
+produto|qtde_embalagem|numeric|14,4|NO
+produto|ncm|character varying|8|YES
+produto|preco_custo|numeric|14,6|NO
+produto|preco_venda|numeric|14,2|NO
+produto|estoque_atual|numeric|16,4|NO
+produto|estoque_minimo|numeric|16,4|NO
+produto|grupo_id|bigint||NO
+produto|ativo|boolean||NO
+produto|criado_em|timestamp with time zone||NO
+produto|atualizado_em|timestamp with time zone||NO
+produto_tributacao|produto_id|bigint||NO
+produto_tributacao|percentual_pis|numeric|7,4|NO
+produto_tributacao|cst_pis|character varying|3|YES
+produto_tributacao|cfop|character varying|4|YES
+produto_tributacao|cst_cofins|character varying|3|YES
+produto_tributacao|percentual_cofins|numeric|7,4|NO
+produto_tributacao|csosn|character varying|4|YES
+produto_tributacao|aliquota_csosn|numeric|7,4|NO
+produto_tributacao|cest|character varying|7|YES
+produto_tributacao|aliquota_icms|numeric|7,4|NO
+produto_tributacao|aliquota_federal|numeric|7,4|NO
+produto_tributacao|aliquota_estadual|numeric|7,4|NO
+produto_tributacao|aliquota_municipal|numeric|7,4|NO
+produto_tributacao|situacao_tributaria|character varying|30|NO
+schema_migration|nome|text||NO
+schema_migration|hash|text||NO
+schema_migration|aplicado_em|timestamp with time zone||NO
+sefaz_consulta_chave|id|bigint||NO
+sefaz_consulta_chave|feita_em|timestamp with time zone||NO
+sefaz_sincronia|id|smallint||NO
+sefaz_sincronia|documento|character varying|14|YES
+sefaz_sincronia|ambiente|character varying|12|YES
+sefaz_sincronia|ult_nsu|bigint||NO
+sefaz_sincronia|ultima_consulta|timestamp with time zone||YES
+sefaz_sincronia|proxima_consulta|timestamp with time zone||NO
+sefaz_sincronia|bloqueado_ate|timestamp with time zone||YES
+sefaz_sincronia|situacao|character varying|300|YES
+telefone|id|bigint||NO
+telefone|pessoa_id|bigint||NO
+telefone|ddd|character varying|2|NO
+telefone|numero|character varying|9|NO
+telefone|operadora|character varying|20|YES
+titulo|id|bigint||NO
+titulo|tipo|character varying|8|NO
+titulo|favorecido|character varying|150|NO
+titulo|descricao|character varying|200|NO
+titulo|observacao|text||YES
+titulo|data_emissao|date||NO
+titulo|data_vencimento|date||NO
+titulo|data_pagamento|date||YES
+titulo|parcela|integer||NO
+titulo|total_parcelas|integer||NO
+titulo|valor_bruto|numeric|14,2|NO
+titulo|encargos|numeric|14,2|NO
+titulo|desconto|numeric|14,2|NO
+titulo|acrescimo|numeric|14,2|NO
+titulo|taxa_cartao|numeric|14,2|NO
+titulo|valor_pago|numeric|14,2|YES
+titulo|meio_pagamento_id|bigint||NO
+titulo|conta_corrente_id|bigint||NO
+titulo|caixa_id|bigint||YES
+titulo|venda_id|bigint||YES
+titulo|nota_fiscal_id|bigint||YES
+titulo|status|character varying|10|NO
+titulo|criado_em|timestamp with time zone||NO
+usuario|id|bigint||NO
+usuario|login|character varying|50|NO
+usuario|senha_hash|character varying|200|NO
+usuario|nivel|character varying|20|NO
+usuario|funcionario_id|bigint||YES
+usuario|ativo|boolean||NO
+usuario|criado_em|timestamp with time zone||NO
+venda|id|bigint||NO
+venda|mesa_id|bigint||NO
+venda|caixa_id|bigint||NO
+venda|cliente_id|bigint||YES
+venda|usuario_id|bigint||NO
+venda|numero_pax|integer||NO
+venda|status|character varying|10|NO
+venda|valor_total|numeric|14,2|NO
+venda|aberta_em|timestamp with time zone||NO
+venda|conta_solicitada_em|timestamp with time zone||YES
+venda|fechada_em|timestamp with time zone||YES
+venda_item|id|bigint||NO
+venda_item|venda_id|bigint||NO
+venda_item|produto_id|bigint||NO
+venda_item|quantidade|numeric|14,4|NO
+venda_item|quantidade_paga|numeric|14,4|NO
+venda_item|preco_unitario|numeric|14,2|NO
+venda_item|custo_unitario|numeric|14,6|NO
+venda_item|observacao|character varying|200|YES
+venda_item|cancelado|boolean||NO
+venda_item|usuario_id|bigint||NO
+venda_item|lancado_em|timestamp with time zone||NO
+venda_item_escolha|venda_item_id|bigint||NO
+venda_item_escolha|produto_id|bigint||NO
+venda_item_escolha|quantidade|numeric|14,4|NO
+vw_saldo_conta|conta_corrente_id|bigint||YES
+vw_saldo_conta|saldo|numeric||YES

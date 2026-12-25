@@ -7,6 +7,7 @@ public sealed class RankingProduto
     public long ProdutoId { get; init; }
     public string Produto { get; init; } = "";
     public string Grupo { get; init; } = "";
+    public string Categoria { get; init; } = "";
     public decimal Quantidade { get; init; }
     public int Vendas { get; init; }
     public decimal Faturamento { get; init; }
@@ -45,32 +46,12 @@ public sealed class RegiaoClientes
     public decimal Faturamento { get; init; }
 }
 
-public sealed class PainelTotais
-{
-    public decimal FaturamentoHoje { get; init; }
-    public int VendasHoje { get; init; }
-    public int PessoasHoje { get; init; }
-    public decimal CustoHoje { get; init; }
-    public decimal MediaMesmoDiaSemana { get; init; }
-    public int MesasOcupadas { get; init; }
-    public int MesasTotal { get; init; }
-    public decimal EmAberto { get; init; }
-    public decimal PagarVencido { get; init; }
-    public decimal PagarSeteDias { get; init; }
-    public decimal ReceberSeteDias { get; init; }
-    public int ProdutosAbaixoMinimo { get; init; }
-    public int NotasPendentes { get; init; }
-}
-
-public sealed record Painel(PainelTotais Totais, IReadOnlyList<FaturamentoDia> UltimosDias);
-
 public interface IRelatorioRepository
 {
     Task<IReadOnlyList<RankingProduto>> RankingAsync(DateOnly de, DateOnly ate, OrdemRanking ordem, int limite, CancellationToken ct);
     Task<FluxoCaixa> FluxoAsync(DateOnly de, DateOnly ate, long? contaId, CancellationToken ct);
     Task<IReadOnlyList<FaturamentoDia>> FaturamentoAsync(DateOnly de, DateOnly ate, CancellationToken ct);
     Task<IReadOnlyList<RegiaoClientes>> MapaClientesAsync(DateOnly de, DateOnly ate, CancellationToken ct);
-    Task<PainelTotais> PainelAsync(DateOnly hoje, CancellationToken ct);
 }
 
 public interface IPeriodo
@@ -83,7 +64,6 @@ public sealed record RelatorioRanking(DateOnly De, DateOnly Ate, OrdemRanking Or
 public sealed record RelatorioFluxoCaixa(DateOnly De, DateOnly Ate, long? ContaCorrenteId = null) : IQuery<FluxoCaixa>, IPeriodo;
 public sealed record RelatorioFaturamento(DateOnly De, DateOnly Ate) : IQuery<IReadOnlyList<FaturamentoDia>>, IPeriodo;
 public sealed record RelatorioMapaClientes(DateOnly De, DateOnly Ate) : IQuery<IReadOnlyList<RegiaoClientes>>, IPeriodo;
-public sealed record ObterPainel : IQuery<Painel>;
 
 public abstract class PeriodoValidator<T> : AbstractValidator<T> where T : IPeriodo
 {
@@ -99,12 +79,11 @@ public sealed class RelatorioFluxoCaixaValidator : PeriodoValidator<RelatorioFlu
 public sealed class RelatorioFaturamentoValidator : PeriodoValidator<RelatorioFaturamento>;
 public sealed class RelatorioMapaClientesValidator : PeriodoValidator<RelatorioMapaClientes>;
 
-public sealed class RelatorioHandlers(IRelatorioRepository relatorios, IRelogio relogio) :
+public sealed class RelatorioHandlers(IRelatorioRepository relatorios) :
     IRequestHandler<RelatorioRanking, Resultado<IReadOnlyList<RankingProduto>>>,
     IRequestHandler<RelatorioFluxoCaixa, Resultado<FluxoCaixa>>,
     IRequestHandler<RelatorioFaturamento, Resultado<IReadOnlyList<FaturamentoDia>>>,
-    IRequestHandler<RelatorioMapaClientes, Resultado<IReadOnlyList<RegiaoClientes>>>,
-    IRequestHandler<ObterPainel, Resultado<Painel>>
+    IRequestHandler<RelatorioMapaClientes, Resultado<IReadOnlyList<RegiaoClientes>>>
 {
     public async Task<Resultado<IReadOnlyList<RankingProduto>>> Handle(RelatorioRanking q, CancellationToken ct) =>
         Resultado.De(await relatorios.RankingAsync(q.De, q.Ate, q.Ordem, Math.Clamp(q.Limite, 1, 500), ct));
@@ -116,7 +95,4 @@ public sealed class RelatorioHandlers(IRelatorioRepository relatorios, IRelogio 
 
     public async Task<Resultado<IReadOnlyList<RegiaoClientes>>> Handle(RelatorioMapaClientes q, CancellationToken ct) =>
         Resultado.De(await relatorios.MapaClientesAsync(q.De, q.Ate, ct));
-
-    public async Task<Resultado<Painel>> Handle(ObterPainel q, CancellationToken ct) =>
-        new Painel(await relatorios.PainelAsync(relogio.Hoje, ct), await relatorios.FaturamentoAsync(relogio.Hoje.AddDays(-13), relogio.Hoje, ct));
 }

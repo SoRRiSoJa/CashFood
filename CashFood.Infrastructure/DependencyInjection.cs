@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<ICaixaRepository, CaixaRepository>();
         services.AddScoped<IVendaRepository, VendaRepository>();
         services.AddScoped<IRelatorioRepository, RelatorioRepository>();
+        services.AddScoped<IPainelRepository, PainelRepository>();
 
         services.AddSingleton<IRelogio, Relogio>();
         services.AddSingleton<ISenhaServico, SenhaServico>();

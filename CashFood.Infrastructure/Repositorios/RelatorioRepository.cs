@@ -14,11 +14,11 @@ public sealed class RelatorioRepository(SessaoDb db) : IRelatorioRepository
             _ => "quantidade desc"
         };
         return db.ListarAsync<RankingProduto>($"""
-            select p.id as produto_id, p.descricao as produto, g.descricao as grupo, sum(i.quantidade) as quantidade, count(distinct v.id)::int as vendas,
+            select p.id as produto_id, p.descricao as produto, g.descricao as grupo, c.descricao as categoria, sum(i.quantidade) as quantidade, count(distinct v.id)::int as vendas,
                    sum(round(i.quantidade * i.preco_unitario, 2)) as faturamento, round(sum(i.quantidade * i.custo_unitario), 2) as custo
-              from venda v join venda_item i on i.venda_id = v.id and not i.cancelado join produto p on p.id = i.produto_id join grupo g on g.id = p.grupo_id
+              from venda v join venda_item i on i.venda_id = v.id and not i.cancelado join produto p on p.id = i.produto_id join grupo g on g.id = p.grupo_id join categoria c on c.id = g.categoria_id
              where v.status = 'FECHADA' and v.fechada_em >= @de::date and v.fechada_em < @ate::date + 1
-             group by p.id, g.descricao order by {coluna}, p.descricao limit @limite
+             group by p.id, g.descricao, c.descricao order by {coluna}, p.descricao limit @limite
             """, new { de, ate, limite }, ct);
     }
 
@@ -58,31 +58,4 @@ public sealed class RelatorioRepository(SessaoDb db) : IRelatorioRepository
           left join venda v on v.cliente_id = c.pessoa_id and v.status = 'FECHADA' and v.fechada_em >= @de::date and v.fechada_em < @ate::date + 1
          where c.ativo group by 1, 2, 3 order by faturamento desc, clientes desc, cidade, bairro
         """, new { de, ate }, ct);
-
-    public async Task<PainelTotais> PainelAsync(DateOnly hoje, CancellationToken ct) => (await db.ObterAsync<PainelTotais>("""
-        with hoje as (
-            select coalesce(sum(valor_total), 0) as faturamento, count(*)::int as vendas, coalesce(sum(numero_pax), 0)::int as pessoas,
-                   coalesce(sum((select sum(i.quantidade * i.custo_unitario) from venda_item i where i.venda_id = v.id and not i.cancelado)), 0) as custo
-              from venda v where status = 'FECHADA' and fechada_em >= @hoje::date and fechada_em < @hoje::date + 1
-        ), abertas as (
-            select count(*)::int as mesas,
-                   coalesce(sum((select sum(round(i.quantidade * i.preco_unitario, 2)) from venda_item i where i.venda_id = v.id and not i.cancelado)), 0)
-                 - coalesce(sum((select sum(t.valor_bruto) from titulo t where t.venda_id = v.id and t.status <> 'CANCELADO')), 0) as saldo
-              from venda v where status = 'ABERTA'
-        ), titulos as (
-            select coalesce(sum(valor) filter (where tipo = 'PAGAR' and data_vencimento < @hoje), 0) as pagar_vencido,
-                   coalesce(sum(valor) filter (where tipo = 'PAGAR' and data_vencimento between @hoje and @hoje::date + 7), 0) as pagar_sete,
-                   coalesce(sum(valor) filter (where tipo = 'RECEBER' and data_vencimento <= @hoje::date + 7), 0) as receber_sete
-              from (select tipo, data_vencimento, valor_bruto + encargos + acrescimo - desconto as valor from titulo where status = 'ABERTO') t
-        )
-        select h.faturamento as faturamento_hoje, h.vendas as vendas_hoje, h.pessoas as pessoas_hoje, round(h.custo, 2) as custo_hoje,
-               round((select coalesce(sum(valor_total), 0) / 4 from venda
-                       where status = 'FECHADA' and fechada_em::date in (@hoje::date - 7, @hoje::date - 14, @hoje::date - 21, @hoje::date - 28)
-                         and fechada_em >= @hoje::date - 28), 2) as media_mesmo_dia_semana,
-               a.mesas as mesas_ocupadas, (select count(*)::int from mesa where ativo) as mesas_total, a.saldo as em_aberto,
-               t.pagar_vencido, t.pagar_sete as pagar_sete_dias, t.receber_sete as receber_sete_dias,
-               (select count(*)::int from produto where ativo and estoque_atual < estoque_minimo) as produtos_abaixo_minimo,
-               (select count(*)::int from nfe_importacao where status = 'PENDENTE') as notas_pendentes
-          from hoje h, abertas a, titulos t
-        """, new { hoje }, ct))!;
 }
