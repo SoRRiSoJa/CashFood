@@ -1,0 +1,22 @@
+@page "/Financeiro/Conciliacao/{id:long}"
+@model LinhaExtratoModel
+@{ var l = Model.Detalhe.Linha; var entrou = l.Valor > 0; ViewData["Title"] = "Resolver linha do extrato"; }
+<a class="volta" href="/Financeiro/Conciliacao?conta=@l.ContaCorrenteId">Conciliação bancária</a>
+<header class="cabecalho"><div><h1>@(entrou ? "Entrada" : "Saída") de @Math.Abs(l.Valor).Moeda()</h1><p>@l.Descricao, em @l.Data.Dia()</p></div></header>
+<partial name="_Erros" />
+<h2>Ligar a um lançamento existente</h2>
+<form method="get" class="filtros"><campo asp-for="Busca" rotulo="@(entrou ? "Pagador ou descrição" : "Favorecido ou descrição")" tipo="search" classe="filtro" /><button class="botao">Filtrar</button></form>
+@if (Model.Detalhe.Candidatos.Count == 0) { <p class="vazio">Nenhuma conta a @(entrou ? "receber" : "pagar") desta conta corrente perto dessa data.</p> }
+else {
+<form method="post" asp-page-handler="Conciliar" data-conciliar="@Math.Abs(l.Valor).ToString(CultureInfo.InvariantCulture)"><input type="hidden" name="Conta" value="@l.ContaCorrenteId">
+<div class="rolagem"><table class="tabela"><thead><tr><th class="escolha"><span class="so-leitor">Escolher</span></th><th>@(entrou ? "Pagador" : "Favorecido")</th><th>Forma</th><th>Data</th><th>Situação</th><th class="n">Valor</th></tr></thead>
+<tbody>@foreach (var t in Model.Detalhe.Candidatos) { <tr><td class="escolha"><input type="checkbox" id="t@(t.TituloId)" name="titulos" value="@t.TituloId" data-valor="@t.Liquido.ToString(CultureInfo.InvariantCulture)" data-aberto="@(t.Status == StatusTitulo.ABERTO ? "sim" : null)" checked="@Model.Titulos.Contains(t.TituloId)"></td>
+    <td><label for="t@(t.TituloId)">@t.Favorecido</label><small>@t.Descricao</small></td><td>@t.MeioPagamento</td><td>@t.DataPrevista.Dia()</td><td>@t.Status.Rotulo()</td><td class="n">@t.Liquido.Moeda()</td></tr> }</tbody></table></div>
+<p class="resumo" aria-live="polite">Escolhidos: <span data-soma-escolhidos></span><span data-diferenca></span></p>
+<div data-ajuste hidden><campo asp-for="AceitarDiferenca" rotulo="Registrar a diferença como juros ou desconto" /></div>
+<div class="acoes"><button class="botao principal">Conciliar</button></div></form>
+}
+<form method="post" asp-page-handler="Lancar" class="bloco formulario"><h2>Criar um lançamento novo</h2><p>Para o que ainda não está no CashFood, como tarifas do banco. O lançamento nasce @(entrou ? "recebido" : "pago") em @l.Data.Dia().</p><input type="hidden" name="Conta" value="@l.ContaCorrenteId">
+@if (Model.Meios.Count == 0) { <p>Nenhuma forma de pagamento usa esta conta. Cadastre uma em <a href="/Financeiro/Meios">Formas de pagamento</a>.</p> }
+else { <div class="campos"><campo asp-for="Dados.Favorecido" rotulo="@(entrou ? "Pagador" : "Favorecido")" obrigatorio="true" ctl-maxlength="150" /><campo asp-for="Dados.Descricao" rotulo="Descrição" obrigatorio="true" ctl-maxlength="200" /><campo asp-for="Dados.MeioPagamentoId" rotulo="Forma de pagamento" obrigatorio="true" opcoes="Model.Meios" vazio="Escolha" /></div>
+<button class="botao">Criar e conciliar</button> }</form>

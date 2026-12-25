@@ -1,0 +1,48 @@
+@page
+@model SefazModel
+@{
+    ViewData["Title"] = "Notas na SEFAZ"; var s = Model.Situacao; var pode = s.TemCertificado && s.Sincronia.ProximaConsulta.ToUniversalTime() <= DateTime.UtcNow;
+    var url = HttpContext.Request.Path + HttpContext.Request.QueryString;
+}
+<a class="volta" href="/Notas">Notas de entrada</a>
+<header class="cabecalho"><div><h1>Notas na SEFAZ</h1><p>Notas que os fornecedores emitiram para o seu CNPJ. Escolha uma para conferir e dar entrada.</p></div>
+    @if (s.TemCertificado) { <form method="post" asp-page-handler="Sincronizar"><button class="botao" disabled="@(!pode)">Consultar agora</button></form> }</header>
+@if (s.Ambiente == AmbienteSefaz.HOMOLOGACAO) { <p class="aviso atencao">Ambiente de homologação: as notas são de teste, sem valor fiscal.</p> }
+@if (!s.TemCertificado)
+{
+    <div class="aviso atencao"><p>Para consultar a SEFAZ é preciso o certificado digital A1 da empresa. @if (User.IsInRole("ADMINISTRADOR")) { <a href="/Administracao/Certificado">Enviar o certificado</a> } else { <text>O administrador faz o envio em Ajustes, na aba Certificado.</text> }</p></div>
+}
+else if (s.Sincronia.UltimaConsulta is { } ultima)
+{
+    <p class="resumo">Última consulta em @ultima.DataHora(): @(s.Sincronia.Situacao?.TrimEnd('.')). @if (!pode) { <text>A próxima sai às @s.Sincronia.ProximaConsulta.Hora().</text> }</p>
+}
+else { <p class="resumo">A primeira consulta sai em instantes. As notas aparecem a partir da data em que a SEFAZ passa a guardar a fila deste CNPJ.</p> }
+<form method="get" class="filtros"><campo asp-for="Busca" rotulo="Número, fornecedor ou chave de acesso" tipo="search" classe="filtro busca-larga" /><campo asp-for="Todas" rotulo="Mostrar lançadas e canceladas" classe="filtro" /><button class="botao">Buscar</button></form>
+@if (Model.ChaveNova is { } nova)
+{
+    <form method="post" asp-page-handler="Baixar" class="bloco"><h2>Esta nota ainda não está na lista</h2><p class="chave">@nova</p><input type="hidden" name="chave" value="@nova">
+        <p>A SEFAZ entrega a nota pela chave, se ela foi emitida para o seu CNPJ nos últimos 90 dias.</p><button class="botao principal" disabled="@(!s.TemCertificado)">Buscar esta chave na SEFAZ</button></form>
+}
+else if (Model.Lista.Itens.Count == 0)
+{
+    <p class="vazio">@(string.IsNullOrWhiteSpace(Model.Busca) ? "Nenhuma nota esperando entrada." : "Nenhuma nota com essa busca. A SEFAZ não localiza pelo número: se a nota é recente, cole a chave de acesso de 44 posições impressa no DANFE.")</p>
+}
+else
+{
+<div class="rolagem"><table class="tabela"><thead><tr><th>Emissão</th><th>Fornecedor</th><th>Nota</th><th class="n">Valor</th><th>Situação</th><th></th></tr></thead>
+<tbody>@foreach (var n in Model.Lista.Itens) {
+    <tr class="@(n.Situacao != SituacaoNfe.AUTORIZADA ? "apagado" : "")"><td>@n.DataEmissao.Dia()</td><td>@n.Emitente<small>@Formatos.MascararDocumento(n.EmitenteDocumento)</small></td><td>@n.NumeroNota/@n.Serie</td><td class="n">@n.ValorTotal.Moeda()</td>
+    <td>@(n.Situacao != SituacaoNfe.AUTORIZADA ? n.Situacao.Rotulo() : n.NotaFiscalId is not null ? "Lançada" : n.ImportacaoId is not null ? "Em conferência" : n.TemXml ? "XML disponível" : n.CienciaEm is not null ? "Ciência registrada" : "Só o resumo")</td>
+    <td>@if (n.NotaFiscalId is { } nf) { <a href="/Notas/Ver/@nf">Ver nota</a> }
+        else if (n.ImportacaoId is { } im) { <a href="/Notas/Importar/@im">Conferir</a> }
+        else if (n.Situacao == SituacaoNfe.AUTORIZADA) {
+            <form method="post" asp-page-handler="Baixar"><input type="hidden" name="chave" value="@n.ChaveAcesso">
+            @if (n.TemXml) { <button class="ligacao">Conferir e dar entrada</button> }
+            else if (n.CienciaEm is not null) { <button class="ligacao">Baixar o XML</button> }
+            else { <input type="hidden" name="ciencia" value="true"><button class="ligacao" data-confirmar="Registrar a ciência da operação da nota @n.NumeroNota de @n.Emitente? O registro fica na SEFAZ em nome da sua empresa e não pode ser apagado.">Dar ciência e baixar</button> }</form> }</td></tr> }</tbody></table></div>
+<partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" />
+}
+<details class="bloco dobravel"><summary>Por que registrar a ciência</summary>
+    <p>A SEFAZ mostra só o resumo da nota até a sua empresa registrar a Ciência da Operação. O registro diz que você sabe que a nota existe. Ele não confirma a compra nem o recebimento.</p>
+    <p>Depois da ciência, a legislação espera uma resposta final (confirmação, desconhecimento ou operação não realizada). O CashFood não envia essa resposta: combine com seu contador.</p>
+    <p>Se o fornecedor já mandou o XML por e-mail, importe o arquivo e não precisa registrar nada.</p></details>

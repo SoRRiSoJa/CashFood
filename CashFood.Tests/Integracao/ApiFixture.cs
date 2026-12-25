@@ -5,8 +5,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CashFood.Application.Seguranca;
 using CashFood.Domain.Comum;
+using CashFood.Infrastructure.Notas;
+using CashFood.Tests.Dados;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -23,6 +27,7 @@ public sealed class ApiFixture : IAsyncLifetime
     private readonly PostgreSqlContainer _banco = new PostgreSqlBuilder("postgres:19").Build();
     private WebApplicationFactory<Program> _app = null!;
     public HttpClient Admin { get; private set; } = null!;
+    public SefazFalsa Sefaz { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -33,7 +38,10 @@ public sealed class ApiFixture : IAsyncLifetime
             .UseSetting("Jwt:Chave", "chave-exclusiva-dos-testes-com-mais-de-32-caracteres")
             .UseSetting("Seed:AdminSenha", SenhaAdmin)
             .UseSetting("Seed:Demo", "true")
-            .UseSetting("Serilog:MinimumLevel:Default", "Error"));
+            .UseSetting("Sefaz:Automatico", "false")
+            .UseSetting("Sefaz:SegundosAposCiencia", "0")
+            .UseSetting("Serilog:MinimumLevel:Default", "Error")
+            .ConfigureTestServices(s => s.AddSingleton<ISefazTransporte>(Sefaz)));
         Admin = await EntrarAsync("admin", SenhaAdmin);
     }
 
@@ -90,9 +98,20 @@ public static class HttpExtensoes
         return (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("type").GetString()!;
     }
 
-    public static async Task<HttpResponseMessage> EnviarXmlAsync(this HttpClient http, string xml)
+    public static Task<HttpResponseMessage> EnviarXmlAsync(this HttpClient http, string xml) =>
+        http.EnviarArquivoAsync(HttpMethod.Post, "notas/importacoes", Encoding.UTF8.GetBytes(xml));
+
+    public static async Task<HttpResponseMessage> EnviarArquivoAsync(this HttpClient http, HttpMethod metodo, string caminho, byte[] arquivo, string? campo = null, string valor = "")
     {
-        using var corpo = new MultipartFormDataContent { { new ByteArrayContent(Encoding.UTF8.GetBytes(xml)), "arquivo", "nfe.xml" } };
-        return await http.PostAsync("/api/v1/notas/importacoes", corpo);
+        using var corpo = new MultipartFormDataContent { { new ByteArrayContent(arquivo), "arquivo", "arquivo.dat" } };
+        if (campo is not null) corpo.Add(new StringContent(valor), campo);
+        return await http.SendAsync(new HttpRequestMessage(metodo, $"/api/v1/{caminho}") { Content = corpo });
+    }
+
+    public static async Task<string> ErroAsync(this Task<HttpResponseMessage> chamada)
+    {
+        using var r = await chamada;
+        Assert.False(r.IsSuccessStatusCode, "A chamada deveria falhar.");
+        return (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("type").GetString()!["urn:cashfood:".Length..];
     }
 }

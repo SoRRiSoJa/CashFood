@@ -31,6 +31,8 @@ public sealed class Titulo
     public StatusTitulo Status { get; private set; }
 
     public decimal ValorDevido => ValorBruto + Encargos + Acrescimo - Desconto;
+    /// <summary>O que passa pela conta bancária: a operadora já deposita sem a taxa do cartão.</summary>
+    public decimal ValorLiquido => (ValorPago ?? ValorDevido) - TaxaCartao;
 
     public static Resultado<Titulo> Lancar(TipoTitulo tipo, string favorecido, string descricao, string? observacao,
         DateOnly emissao, DateOnly vencimento, decimal valor, decimal encargos, decimal desconto, MeioPagamento meio, long? notaFiscalId = null,
@@ -103,6 +105,14 @@ public sealed class Titulo
         (Desconto, Acrescimo) = (desconto, acrescimo);
         if (!string.IsNullOrWhiteSpace(observacao)) Observacao = observacao;
         Liquidar(data, valorPago);
+        return Nada.Valor;
+    }
+
+    /// <summary>Volta a ficar em aberto quando a conciliação que o quitou é desfeita.</summary>
+    public Resultado<Nada> DesfazerQuitacao(decimal descontoAnterior, decimal acrescimoAnterior)
+    {
+        if (Status != StatusTitulo.QUITADO) return Erro.Regra("titulo_nao_quitado", "O título não está quitado.");
+        (Status, DataPagamento, ValorPago, Desconto, Acrescimo) = (StatusTitulo.ABERTO, null, null, descontoAnterior, acrescimoAnterior);
         return Nada.Valor;
     }
 

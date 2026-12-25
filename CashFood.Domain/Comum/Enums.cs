@@ -13,4 +13,6 @@ public enum StatusVenda { ABERTA, FECHADA, CANCELADA }
 public enum TipoMovimentoCaixa { SANGRIA, SUPRIMENTO }
 public enum TipoMovimentoEstoque { ENTRADA, SAIDA }
 public enum OrigemMovimento { COMPRA, PRODUCAO, VENDA, ESTORNO, AJUSTE }
+public enum SituacaoNfe { AUTORIZADA, DENEGADA, CANCELADA }
+public enum StatusExtrato { PENDENTE, CONCILIADO, IGNORADO }
 #pragma warning restore CA1707

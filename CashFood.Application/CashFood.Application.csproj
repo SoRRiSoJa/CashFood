@@ -4,4 +4,7 @@
     <PackageReference Include="MediatR" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CashFood.Tests" />
+  </ItemGroup>
 </Project>

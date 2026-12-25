@@ -1,10 +1,10 @@
 @page
 @model NotasModel
 @{ ViewData["Title"] = "Notas de entrada"; }
-<header class="cabecalho"><h1>Notas de entrada</h1><a class="botao" href="/Notas/Nova">Digitar nota</a></header>
+<header class="cabecalho"><h1>Notas de entrada</h1><div class="acoes"><a class="botao" href="/Notas/Nova">Digitar nota</a><a class="botao" href="/Notas/Sefaz">Buscar na SEFAZ</a></div></header>
 <form method="post" asp-page-handler="Enviar" enctype="multipart/form-data" class="bloco enviar">
     <div class="campo"><label for="arquivo">Importar NF-e pelo XML</label><input type="file" id="arquivo" name="arquivo" accept=".xml,text/xml,application/xml" required>
-        <small>O arquivo que o fornecedor manda por e-mail. Nada entra no estoque antes da sua conferência.</small></div>
+        <small>O arquivo que o fornecedor manda por e-mail. Sem ele, busque a nota na SEFAZ. Nada entra no estoque antes da sua conferência.</small></div>
     <button class="botao principal">Ler nota</button>
 </form>
 @if (Model.Pendentes.Count > 0)

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CashFood.Application.Cadastros;
 using CashFood.Application.Comum;
 using CashFood.Application.Relatorios;
+using CashFood.Application.Notas;
 using CashFood.Application.Seguranca;
 using CashFood.Domain.Comum;
 using CashFood.Web.Comum;
@@ -196,6 +197,24 @@ public sealed class ParametrosModel(ApiCliente api) : PaginaBase(api)
         Estados = Opcoes(await Api.ObterAsync<IReadOnlyList<EstadoDto>>("estados", ct), e => e.Uf, e => e.Nome);
         if (Dados.Uf is { Length: 2 } uf) Cidades = Opcoes(await Api.ObterAsync<IReadOnlyList<ItemLista>>($"estados/{Uri.EscapeDataString(uf)}/cidades", ct), c => c.Id, c => c.Nome);
     }
+}
+
+/// <summary>RF_B11. O arquivo e a senha seguem direto para a API; o Web não guarda nada.</summary>
+public sealed class CertificadoModel(ApiCliente api) : PaginaBase(api)
+{
+    public SituacaoSefaz Situacao { get; private set; } = null!;
+
+    public async Task OnGetAsync(CancellationToken ct) => Situacao = await Api.ObterAsync<SituacaoSefaz>("sefaz", ct);
+
+    public async Task<IActionResult> OnPostAsync(IFormFile? arquivo, string? senha, CancellationToken ct)
+    {
+        if (arquivo is not { Length: > 0 and <= EnviarCertificadoValidator.TamanhoMaximo }) { TempData["Erro"] = "Escolha o arquivo do certificado A1, em PFX ou P12."; return Redirect("/Administracao/Certificado"); }
+        return Concluir(await Api.EnviarArquivoAsync<DadosCertificado>(HttpMethod.Put, "sefaz/certificado", arquivo, ("senha", senha ?? ""), ct),
+            "Certificado salvo. A primeira consulta à SEFAZ sai em instantes.", "/Administracao/Certificado");
+    }
+
+    public async Task<IActionResult> OnPostRemoverAsync(CancellationToken ct) =>
+        Concluir(await Api.ExcluirAsync("sefaz/certificado", ct), "Certificado removido. As consultas à SEFAZ pararam.", "/Administracao/Certificado");
 }
 
 /// <summary>Relatórios por período. Sem datas, abre nos últimos 30 dias.</summary>

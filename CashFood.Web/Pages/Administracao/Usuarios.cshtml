@@ -1,7 +1,7 @@
 @page
 @model UsuariosModel
 @{ ViewData["Title"] = "Usuários"; }
-<header class="cabecalho"><div><h1>Usuários</h1><p>Atendente cuida do salão, do caixa e dos clientes. Gerente acessa tudo, menos usuários e dados do estabelecimento.</p></div></header>
+<header class="cabecalho"><div><h1>Usuários</h1><p>Atendente cuida do salão, do caixa e dos clientes. Gerente acessa tudo, menos usuários, certificado e dados do estabelecimento.</p></div></header>
 <div class="lado"><div class="rolagem"><table class="tabela"><thead><tr><th>Usuário</th><th>Nível</th><th>Funcionário</th><th>Situação</th></tr></thead><tbody>@foreach (var u in Model.Lista) { <tr class="@(u.Ativo ? "" : "apagado")"><td><a href="?id=@u.Id">@u.Login</a></td><td>@u.Nivel.Rotulo()</td><td>@u.Funcionario</td><td>@(u.Ativo ? "Ativo" : "Inativo")</td></tr> }</tbody></table></div>
 <form method="post" class="bloco"><h2>@(Model.Dados.Id is null ? "Novo usuário" : "Alterar usuário")</h2><partial name="_Erros" /><input type="hidden" asp-for="Dados.Id">
     <campo asp-for="Dados.Login" rotulo="Usuário" obrigatorio="true" ctl-autocomplete="off" /><campo asp-for="Dados.Senha" rotulo="Senha" tipo="password" obrigatorio="@(Model.Dados.Id is null)" ajuda="@(Model.Dados.Id is null ? "Mínimo de 8 caracteres." : "Em branco, mantém a atual.")" ctl-autocomplete="new-password" />

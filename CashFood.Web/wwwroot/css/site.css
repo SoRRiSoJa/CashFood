@@ -45,7 +45,7 @@ main:focus { outline: 0; box-shadow: none; }
 .fundo-menu, .topo-movel { display: none; }
 
 /* Abas da área */
-.abas { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; }
+.abas { display: flex; gap: 1.125rem; border-bottom: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; }
 .abas a { padding: .375rem 0 .625rem; color: var(--tinta-2); font-weight: 500; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
 .abas a:hover { color: var(--tinta); border-color: var(--linha-forte); }
 .abas a[aria-current=page] { color: var(--marca-escura); font-weight: 660; border-color: var(--marca); }
@@ -85,6 +85,8 @@ td > .alerta { margin-left: .5rem; font-size: .8125rem; }
 .botao.cheio { width: 100%; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 .ligacao { font: inherit; font-weight: 600; font-size: .875rem; background: none; border: 0; padding: .375rem .25rem; color: var(--marca); cursor: pointer; text-decoration: underline; text-underline-offset: .18em; }
+.tabela .ligacao { text-align: left; }
+.dobravel:not([open]) { display: block; }
 .ligacao.perigo { color: var(--tomate); }
 .campo { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
 .campo label, .rotulo, legend { font-weight: 600; font-size: .9375rem; }
@@ -107,6 +109,7 @@ summary { font-weight: 640; font-size: 1.125rem; cursor: pointer; }
 .filtros .campo { flex: 0 1 13rem; }
 .filtros .campo:has(.marcar) { flex-basis: auto; }
 .filtros .opcional { display: none; }
+.filtros .campo.busca-larga { flex-basis: 24rem; }
 .linha { display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: .5rem; align-items: end; }
 .linha > .campo, .linha > input, .linha > select { flex: 1 1 9rem; width: auto; }
 .enviar { flex-direction: row; align-items: center; flex-wrap: wrap; }
@@ -118,6 +121,7 @@ summary { font-weight: 640; font-size: 1.125rem; cursor: pointer; }
 .rolagem { overflow-x: auto; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
 .bloco .rolagem { border-radius: 8px; }
 .bloco, .rolagem { max-width: 100%; }
+.bloco.contido { max-width: 40rem; }
 .formulario .rolagem, .ficha .rolagem { width: 100%; }
 .tabela { width: 100%; border-collapse: collapse; font-size: .9375rem; }
 .tabela th, .tabela td { padding: .625rem .875rem; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--linha); }
@@ -257,6 +261,17 @@ dialog .acoes { justify-content: flex-end; }
 .edita .linha { flex: 1; align-items: center; }
 .edita .conta { font-size: .875rem; color: var(--tinta-2); white-space: nowrap; }
 .linha.novo { border-top: 1px solid var(--linha); padding-top: 1rem; }
+
+/* Conciliação bancária */
+.situacoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.situacoes a { padding: .375rem .875rem; border: 1px solid var(--linha-forte); border-radius: 99px; color: var(--tinta-2); font-weight: 500; font-size: .9375rem; text-decoration: none; background: var(--papel); }
+.situacoes a[aria-current] { background: var(--marca-clara); border-color: var(--marca); color: var(--marca-escura); font-weight: 640; }
+.barra-lote { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.extrato td { vertical-align: top; }
+.extrato .acoes { flex-wrap: nowrap; justify-content: flex-end; font-size: .875rem; }
+.extrato .acoes .ligacao { padding-block: 0; }
+.tabela .saida { color: var(--tomate); }
+.escolha { width: 2.75rem; }
 
 /* Conta */
 .cupom { background: var(--papel); border: 1px solid var(--linha); padding: 1.5rem; width: min(24rem, 100%); display: flex; flex-direction: column; gap: .625rem; }
