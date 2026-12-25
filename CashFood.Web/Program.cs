@@ -54,7 +54,14 @@ builder.Services.AddTransient<TokenHandler>();
 builder.Services.AddHttpClient<ApiCliente>(c => c.BaseAddress = new Uri(builder.Configuration["Api:Url"] ?? throw new InvalidOperationException("Defina Api__Url.")))
     .AddHttpMessageHandler<TokenHandler>()
     // Repete só leitura: gravação repetida poderia lançar o consumo duas vezes.
-    .AddStandardResilienceHandler().Configure(o => o.Retry.DisableForUnsafeHttpMethods());
+    .AddStandardResilienceHandler().Configure(o =>
+    {
+        o.Retry.DisableForUnsafeHttpMethods();
+        // A busca de notas espera a SEFAZ, que pode levar dezenas de segundos.
+        o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(80);
+        o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(90);
+        o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(160);
+    });
 
 builder.Services.AddRateLimiter(o =>
 {

@@ -42,6 +42,9 @@ public static class Documento
         chave is { Length: 44 } && chave.All(char.IsAsciiLetterOrDigit) && char.IsAsciiDigit(chave[43])
         && Digito(chave[..43], 9) == chave[43] - '0';
 
+    /// <summary>Matriz e filiais têm as mesmas oito primeiras posições.</summary>
+    public static bool MesmaEmpresa(string? a, string? b) => a is { Length: 14 } && b is { Length: 14 } && a[..8] == b[..8];
+
     // Módulo 11 com pesos de 2 até pesoMaximo, da direita para a esquerda. Letras valem ASCII - 48.
     private static int Digito(string corpo, int pesoMaximo)
     {

@@ -14,7 +14,9 @@ Sistema de gestão para restaurantes e lanchonetes. Controla as mesas, a cozinha
 | "Quanto custa este prato?" | A ficha técnica soma os ingredientes, mostra a margem e sugere o preço de venda |
 | "Acabou o queijo e ninguém avisou" | Cada venda desconta os ingredientes do estoque. O que fica abaixo do mínimo aparece em vermelho |
 | "Digitar a nota do fornecedor demora" | Você envia o XML da NF-e e o sistema lança estoque, custos e contas a pagar |
+| "O fornecedor não mandou o XML" | Com o certificado digital da empresa, o CashFood busca na SEFAZ as notas emitidas para o seu CNPJ |
 | "O caixa não bateu" | No fechamento, o sistema compara o dinheiro contado com o esperado |
+| "O extrato do banco bate com o sistema?" | Você importa o arquivo OFX e o sistema sugere o que corresponde a cada linha |
 | "O mês deu lucro?" | Relatórios de faturamento, produtos mais vendidos, fluxo de caixa e clientes |
 
 <details>
@@ -27,6 +29,10 @@ Sistema de gestão para restaurantes e lanchonetes. Controla as mesas, a cozinha
 | Ficha técnica | Conferência da NF-e |
 |---|---|
 | ![Ficha técnica com custo e margem](docs/imagens/ficha-tecnica.png) | ![Itens da nota ligados aos produtos](docs/imagens/nfe.png) |
+
+| Notas na SEFAZ | Conciliação bancária |
+|---|---|
+| ![Lista de notas emitidas para o CNPJ](docs/imagens/sefaz.png) | ![Extrato do banco com as sugestões do sistema](docs/imagens/conciliacao.png) |
 
 </details>
 
@@ -133,7 +139,7 @@ O custo é por unidade de estoque: carne a R$ 35,00 o quilo custa R$ 0,035 por g
 
 Pronto. Em **Estoque > Saldos**, o pão foi de 50 para 48 e a carne de 5.000 g para 4.700 g. No fim do turno, use **Caixa > Fechar caixa** e informe o dinheiro contado.
 
-O [guia de uso](docs/guia-de-uso.md) explica o resto: pré-preparos, combos, NF-e, dividir a conta, contas a pagar e usuários.
+O [guia de uso](docs/guia-de-uso.md) explica o resto: pré-preparos, combos, NF-e, dividir a conta, contas a pagar, conciliação e usuários.
 
 ## Onde fica cada coisa
 
@@ -145,11 +151,11 @@ O [guia de uso](docs/guia-de-uso.md) explica o resto: pré-preparos, combos, NF-
 | **Clientes** | Cadastro de clientes |
 | **Cozinha** | Fichas técnicas, produção de pré-preparos e combos |
 | **Estoque** | Produtos, saldos, movimentos, notas de entrada e fornecedores |
-| **Financeiro** | Contas a pagar e a receber |
+| **Financeiro** | Contas a pagar, a receber e conciliação com o extrato do banco |
 | **Relatórios** | Faturamento, produtos, fluxo de caixa e clientes por bairro |
-| **Ajustes** | Dados do estabelecimento, usuários, mesas, grupos, formas de pagamento, contas e funcionários |
+| **Ajustes** | Dados do estabelecimento, certificado digital, usuários, mesas, grupos, formas de pagamento, contas e funcionários |
 
-Cada pessoa vê só o que precisa: o **atendente** acessa Salão, Caixa e Clientes; o **gerente**, tudo menos usuários e dados do estabelecimento; o **administrador**, tudo.
+Cada pessoa vê só o que precisa: o **atendente** acessa Salão, Caixa e Clientes; o **gerente**, tudo menos usuários, certificado digital e dados do estabelecimento; o **administrador**, tudo.
 
 ## Comandos do dia a dia
 
@@ -189,8 +195,10 @@ Não resolveu? [Abra uma issue](https://github.com/SoRRiSoJa/CashFood/issues) co
 ## Antes de usar de verdade
 
 - O CashFood **não emite cupom fiscal** (NFC-e/SAT). A conta impressa serve só para conferência.
-- Não integra maquininha de cartão (TEF), entregas nem extrato bancário.
-- Na NF-e, confere a estrutura, a chave e o protocolo, mas não valida a assinatura digital nem consulta a SEFAZ.
+- Não integra maquininha de cartão (TEF) nem entregas.
+- Na NF-e, confere a estrutura, a chave e o protocolo, mas não valida a assinatura digital do fornecedor.
+- A busca na SEFAZ exige certificado digital A1 e foi testada com uma SEFAZ simulada, não com um certificado real. A SEFAZ não localiza notas pelo número: a busca por número vale para as notas que o CashFood já recebeu dela.
+- A conciliação lê arquivos OFX que você baixa do banco. Não há conexão direta com o banco.
 - Para acessar de fora da rede local, coloque HTTPS na frente do sistema. Veja a [instalação detalhada](docs/instalacao.md).
 
 ## Para desenvolvedores
@@ -200,7 +208,7 @@ Reescrita em .NET 11 do antigo [FxCashFood](https://github.com/SoRRiSoJa/FxCashF
 ```
 CashFood.Domain          regras e cálculos, sem dependências
 CashFood.Application     casos de uso (CQRS), validação, contratos
-CashFood.Infrastructure  Dapper, migrations, leitor de NF-e, outbox
+CashFood.Infrastructure  Dapper, migrations, NF-e, SEFAZ, OFX, outbox
 CashFood.API             REST, autenticação, Swagger
 CashFood.Web             telas; só fala com a API
 CashFood.Tests           testes unitários e de integração
@@ -210,6 +218,7 @@ Sql                      migrations e seeds em SQL puro
 - Swagger: http://localhost:5180/swagger
 - Testes: `dotnet test` (precisa do SDK do .NET 11 e do Docker)
 - [Arquitetura](docs/arquitetura.md) · [Modelo de dados](docs/modelo-de-dados.md) · [Requisitos da ERS](docs/rastreabilidade.md) · [Rodar sem Docker](docs/instalacao.md#desenvolvimento-sem-docker-para-a-aplicação)
+- Especificação de requisitos: [ERS 2.1, versão atual (PDF)](docs/ers/ERS-CashFood-2.1.pdf) · [ERS original de 2017 (PDF)](docs/ers/ERS-CashFood-1.0-original-2017.pdf)
 
 **Branches:** o desenvolvimento acontece em `test`, `prd` recebe apenas pull requests vindos dela e `main` tem só a estrutura de pastas.
 

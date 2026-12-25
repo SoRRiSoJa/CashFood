@@ -1,0 +1,15 @@
+@page
+@model CertificadoModel
+@{ ViewData["Title"] = "Certificado digital"; var s = Model.Situacao; var vencido = s.ValidoAte?.ToUniversalTime() <= DateTime.UtcNow; }
+<header class="cabecalho"><div><h1>Certificado digital</h1><p>Identifica a empresa na SEFAZ. Com ele, o CashFood busca as notas que os fornecedores emitem para o seu CNPJ.</p></div></header>
+@if (!s.CnpjInformado) { <div class="aviso atencao"><p>Informe antes o CNPJ da empresa em <a href="/Administracao/Parametros">Estabelecimento</a>.</p></div> }
+@if (s.TemCertificado)
+{
+    if (vencido || s.ValidoAte?.ToUniversalTime() < DateTime.UtcNow.AddDays(30)) { <p class="aviso @(vencido ? "falha" : "atencao")">O certificado @(vencido ? "venceu" : "vence") em @s.ValidoAte!.Value.Local().ToString("dd/MM/yyyy"). @(vencido ? "As consultas estão paradas até o envio do novo." : "Envie o novo antes dessa data.")</p> }
+    <section class="bloco contido"><h2>Certificado em uso</h2><dl class="totais"><div><dt>Empresa</dt><dd>@s.Titular</dd></div><div><dt>CNPJ</dt><dd>@Formatos.MascararDocumento(s.Documento)</dd></div><div><dt>Válido até</dt><dd>@s.ValidoAte!.Value.Local().ToString("dd/MM/yyyy")</dd></div><div><dt>Enviado em</dt><dd>@s.EnviadoEm!.Value.DataHora()</dd></div></dl>
+    <form method="post" asp-page-handler="Remover"><div class="acoes"><button class="ligacao perigo" data-confirmar="Remover o certificado? As consultas à SEFAZ param.">Remover certificado</button></div></form></section>
+}
+<form method="post" enctype="multipart/form-data" class="bloco contido"><h2>@(s.TemCertificado ? "Trocar certificado" : "Enviar certificado")</h2>
+    <div class="campo"><label for="arquivo">Arquivo do certificado</label><input type="file" id="arquivo" name="arquivo" accept=".pfx,.p12,application/x-pkcs12" required><small>Certificado e-CNPJ tipo A1, em PFX ou P12. O tipo A3, em cartão ou token, não funciona aqui.</small></div>
+    <div class="campo"><label for="senha">Senha do certificado</label><input type="password" id="senha" name="senha" autocomplete="off"><small>O arquivo e a senha ficam cifrados e não podem ser baixados de volta.</small></div>
+    <button class="botao principal" disabled="@(!s.CnpjInformado)">Salvar certificado</button></form>

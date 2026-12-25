@@ -16,10 +16,12 @@ Requisitos: Docker 24 ou mais novo, com o plugin Compose. Cerca de 4 GB de disco
    | Variável | Para quê |
    |---|---|
    | `DB_SENHA` | Senha do PostgreSQL. Só vale na criação do volume |
-   | `JWT_CHAVE` | Assina os tokens. Mínimo de 32 caracteres; trocar encerra todas as sessões |
+   | `JWT_CHAVE` | Assina os tokens. Mínimo de 32 caracteres; trocar encerra todas as sessões e exige reenviar o certificado digital |
    | `ADMIN_SENHA` | Senha inicial do usuário `admin`. Só é usada na primeira subida |
    | `DEMO` | `true` carrega produtos, fichas, clientes e 30 dias de vendas fictícias |
    | `SWAGGER` | `false` desliga o Swagger |
+   | `SEFAZ_AMBIENTE` | `PRODUCAO` ou `HOMOLOGACAO` (notas de teste, sem valor fiscal) |
+   | `SEFAZ_AUTOMATICO` | `true` consulta a SEFAZ de hora em hora quando há certificado; `false`, só pelo botão |
    | `DB_PORTA`, `API_PORTA`, `WEB_PORTA` | Portas no computador (5433, 5180 e 5190) |
 
 2. Suba:
@@ -74,7 +76,7 @@ git pull
 docker compose up -d --build
 ```
 
-Faça um backup antes. Migrations novas são aplicadas na subida.
+Faça um backup antes. Ao restaurar em outro computador, use o mesmo `JWT_CHAVE`: o certificado digital é cifrado com ele. Migrations novas são aplicadas na subida.
 
 ## Problemas comuns
 
@@ -84,6 +86,9 @@ Faça um backup antes. Migrations novas são aplicadas na subida.
 | API reinicia com erro de senha do banco | `DB_SENHA` mudou depois que o volume foi criado. Volte a senha antiga ou altere-a no PostgreSQL |
 | API não sobe e acusa hash de migration | Um script já aplicado foi editado. Desfaça a edição e crie uma migration nova |
 | "O servidor não respondeu" no Web | A API ainda está subindo ou caiu: `docker compose logs api` |
+| "O segredo da aplicação mudou" ao usar a SEFAZ | `JWT_CHAVE` foi trocado. Envie o certificado de novo em Ajustes |
+| "A SEFAZ não respondeu" | Sem internet, serviço fora do ar ou firewall. A API precisa acessar `www.nfe.fazenda.gov.br` e `www1.nfe.fazenda.gov.br` na porta 443 |
+| `invalid digest` ao dar ciência, rodando sem Docker no Fedora ou RHEL | O sistema bloqueia SHA-1, exigido pela NF-e. Rode a API com `OPENSSL_ENABLE_SHA1_SIGNATURES=1`. A imagem Docker não tem esse bloqueio |
 | Porta em uso | Troque `WEB_PORTA`, `API_PORTA` ou `DB_PORTA` no `.env` |
 
 `docker compose down` para tudo e mantém os dados. Com `-v`, apaga o banco.

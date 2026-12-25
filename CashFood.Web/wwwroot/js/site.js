@@ -310,3 +310,21 @@ $$("[data-item-nota]").forEach(item => {
     item.addEventListener("input", atualizar);
     atualizar();
 });
+
+/* Conciliação: soma do que foi escolhido contra o valor do banco */
+const conciliar = $("[data-conciliar]");
+if (conciliar) {
+    const alvo = Number(conciliar.dataset.conciliar);
+    const atualizar = () => {
+        const marcados = $$("[name=titulos]:checked", conciliar), soma = marcados.reduce((s, i) => s + Number(i.dataset.valor), 0);
+        const falta = Math.round((alvo - soma) * 100) / 100, aberto = marcados.some(i => i.dataset.aberto);
+        $("[data-soma-escolhidos]", conciliar).textContent = moeda(soma);
+        $("[data-diferenca]", conciliar).textContent = !marcados.length || falta === 0 ? "" : falta > 0 ? `, ${moeda(falta)} a menos que o banco` : `, ${moeda(-falta)} a mais que o banco`;
+        const ajuste = $("[data-ajuste]", conciliar);
+        ajuste.hidden = !marcados.length || falta === 0 || !aberto;
+        if (ajuste.hidden) $("input[type=checkbox]", ajuste).checked = false;
+        $("button.principal", conciliar).disabled = !marcados.length;
+    };
+    conciliar.addEventListener("change", atualizar);
+    atualizar();
+}

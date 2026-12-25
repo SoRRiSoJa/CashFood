@@ -7,6 +7,7 @@ using CashFood.Application.Produtos;
 using CashFood.Application.Relatorios;
 using CashFood.Application.Seguranca;
 using CashFood.Application.Vendas;
+using CashFood.Infrastructure.Financeiro;
 using CashFood.Infrastructure.Mensageria;
 using CashFood.Infrastructure.Notas;
 using CashFood.Infrastructure.Repositorios;
@@ -27,6 +28,8 @@ public static class DependencyInjection
         services.AddOptions<JwtOpcoes>().Bind(configuracao.GetSection(JwtOpcoes.Secao)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<EstabelecimentoOpcoes>().Bind(configuracao.GetSection(EstabelecimentoOpcoes.Secao)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<SeedOpcoes>().Bind(configuracao.GetSection(SeedOpcoes.Secao));
+
+        services.AddOptions<SefazOpcoes>().Bind(configuracao.GetSection(SefazOpcoes.Secao)).ValidateDataAnnotations().ValidateOnStart();
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(sp =>
@@ -50,6 +53,8 @@ public static class DependencyInjection
         services.AddScoped<ICozinhaRepository, CozinhaRepository>();
         services.AddScoped<INotaRepository, NotaRepository>();
         services.AddScoped<ITituloRepository, TituloRepository>();
+        services.AddScoped<IConciliacaoRepository, ConciliacaoRepository>();
+        services.AddScoped<ISefazRepository, SefazRepository>();
         services.AddScoped<ICaixaRepository, CaixaRepository>();
         services.AddScoped<IVendaRepository, VendaRepository>();
         services.AddScoped<IRelatorioRepository, RelatorioRepository>();
@@ -58,8 +63,13 @@ public static class DependencyInjection
         services.AddSingleton<ISenhaServico, SenhaServico>();
         services.AddSingleton<ITokenServico, TokenServico>();
         services.AddSingleton<INfeLeitor, NfeLeitor>();
+        services.AddSingleton<IExtratoLeitor, ExtratoLeitor>();
+        services.AddSingleton<ICertificadoServico, CertificadoServico>();
+        services.AddSingleton<ISefazTransporte, SefazTransporte>();
+        services.AddSingleton<ISefazCliente, SefazCliente>();
         services.AddTransient<Migrador>();
         services.AddHostedService<ProcessadorOutbox>();
+        services.AddHostedService<SincronizadorSefaz>();
         return services;
     }
 }

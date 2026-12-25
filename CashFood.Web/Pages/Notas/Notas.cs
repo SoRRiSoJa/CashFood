@@ -26,12 +26,46 @@ public sealed class NotasModel(ApiCliente api) : PaginaBase(api)
     public async Task<IActionResult> OnPostEnviarAsync(IFormFile? arquivo, CancellationToken ct)
     {
         if (arquivo is null || arquivo.Length == 0) { TempData["Erro"] = "Escolha o arquivo XML da NF-e."; return Redirect("/Notas"); }
-        var id = await Api.EnviarXmlAsync(arquivo, ct);
+        var id = await Api.EnviarArquivoAsync<Guid>(HttpMethod.Post, "notas/importacoes", arquivo, null, ct);
         return id.Sucesso ? Redirect($"/Notas/Importar/{id.Valor}") : Concluir(id, "", "/Notas");
     }
 
     public async Task<IActionResult> OnPostDescartarAsync(Guid id, CancellationToken ct) =>
         Concluir(await Api.ExcluirAsync($"notas/importacoes/{id}", ct), "Importação descartada. O XML pode ser enviado de novo.", "/Notas");
+}
+
+/// <summary>Notas emitidas contra o CNPJ, recebidas da fila da SEFAZ.</summary>
+public sealed class SefazModel(ApiCliente api) : PaginaBase(api)
+{
+    [BindProperty(SupportsGet = true)] public string? Busca { get; set; }
+    [BindProperty(SupportsGet = true)] public bool Todas { get; set; }
+    public SituacaoSefaz Situacao { get; private set; } = null!;
+    public Pagina<NotaDestinada> Lista { get; private set; } = null!;
+    /// <summary>A busca é uma chave de acesso que ainda não está na lista: dá para consultar na SEFAZ.</summary>
+    public string? ChaveNova { get; private set; }
+
+    public async Task OnGetAsync(int pagina, CancellationToken ct)
+    {
+        Situacao = await Api.ObterAsync<SituacaoSefaz>("sefaz", ct);
+        var chave = Documento.Normalizar(Busca) is { Length: 44 } c ? c : null;
+        // Quem cola a chave quer aquela nota, mesmo que já tenha sido lançada ou cancelada.
+        Lista = await Api.ObterAsync<Pagina<NotaDestinada>>(Consulta.Montar("sefaz/notas", ("busca", chave ?? Busca), ("todas", Todas || chave is not null), ("pagina", Math.Max(pagina, 1))), ct);
+        if (Lista.Itens.Count == 0) ChaveNova = chave;
+    }
+
+    public async Task<IActionResult> OnPostSincronizarAsync(CancellationToken ct)
+    {
+        var r = await Api.CriarAsync<int>("sefaz/sincronizar", null, ct);
+        return Concluir(r, r.Sucesso && r.Valor > 0 ? "Consulta feita. A lista foi atualizada." : "Consulta feita. Não há notas novas.", "/Notas/Sefaz");
+    }
+
+    public async Task<IActionResult> OnPostBaixarAsync(string? chave, bool ciencia, CancellationToken ct)
+    {
+        var volta = $"/Notas/Sefaz?busca={Uri.EscapeDataString(chave ?? "")}";
+        var r = await Api.CriarAsync<NotaBaixada>($"sefaz/notas/{Uri.EscapeDataString(chave ?? "")}/baixar{(ciencia ? "?ciencia=true" : "")}", null, ct);
+        if (r.Sucesso && r.Valor.ImportacaoId is { } id) return Redirect($"/Notas/Importar/{id}");
+        return Concluir(r, ciencia ? "Ciência registrada. A SEFAZ ainda está liberando o XML: tente baixar de novo em alguns minutos." : "Nota localizada. Para receber o XML, registre a ciência da operação.", volta);
+    }
 }
 
 public sealed class NotaModel(ApiCliente api) : PaginaBase(api)

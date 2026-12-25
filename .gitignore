@@ -8,7 +8,7 @@ TestResults/
 logs/
 .env
 *.pfx
-# material de origem: a ERS traz dados cadastrais reais da empresa e não vai para o GitHub
+# material de origem: o .doc da ERS traz um e-mail pessoal; a cópia pública está em docs/ers
 *.doc
 implementacao_cf*.md
 # skills locais (instaladas por desenvolvedor)

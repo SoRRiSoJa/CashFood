@@ -51,6 +51,8 @@ public static class Formatos
         TipoMovimentoCaixa.SANGRIA => "Sangria", TipoMovimentoCaixa.SUPRIMENTO => "Suprimento",
         TipoMovimentoEstoque.ENTRADA => "Entrada", TipoMovimentoEstoque.SAIDA => "Saída",
         OrigemMovimento.COMPRA => "Compra", OrigemMovimento.PRODUCAO => "Produção", OrigemMovimento.VENDA => "Venda", OrigemMovimento.ESTORNO => "Estorno", OrigemMovimento.AJUSTE => "Ajuste",
+        SituacaoNfe.AUTORIZADA => "Autorizada", SituacaoNfe.DENEGADA => "Denegada", SituacaoNfe.CANCELADA => "Cancelada",
+        StatusExtrato.PENDENTE => "Pendentes", StatusExtrato.CONCILIADO => "Conciliadas", StatusExtrato.IGNORADO => "Ignoradas",
         StatusMesa.LIVRE => "Livre", StatusMesa.OCUPADA => "Ocupada", StatusMesa.CONTA_PEDIDA => "Conta pedida",
         _ => valor.ToString()
     };

@@ -19,7 +19,7 @@ public static class Navegacao
         Clientes = new("Clientes", "users", [new("/Pessoas/clientes", "Clientes")]),
         Cozinha = new("Cozinha", "chef-hat", [new("/Cozinha/Fichas", "Fichas técnicas"), new("/Cozinha/Producao", "Produção"), new("/Cozinha/Combos", "Combos")], "/Cozinha"),
         Estoque = new("Estoque", "package", [new("/Produtos", "Produtos"), new("/Estoque", "Saldos"), new("/Estoque/Movimentos", "Movimentos"), new("/Notas", "Notas de entrada"), new("/Pessoas/fornecedores", "Fornecedores")]),
-        Financeiro = new("Financeiro", "landmark", [new("/Financeiro/Pagar", "A pagar"), new("/Financeiro/Receber", "A receber")]),
+        Financeiro = new("Financeiro", "landmark", [new("/Financeiro/Pagar", "A pagar"), new("/Financeiro/Receber", "A receber"), new("/Financeiro/Conciliacao", "Conciliação")]),
         Relatorios = new("Relatórios", "chart-column", [new("/Relatorios/Faturamento", "Faturamento"), new("/Relatorios/Ranking", "Produtos"), new("/Relatorios/Fluxo", "Fluxo de caixa"), new("/Relatorios/Clientes", "Clientes por bairro")]);
 
     // O que se define uma vez e quase não muda fica junto, fora do caminho do dia a dia.
@@ -30,7 +30,7 @@ public static class Navegacao
     ];
     private static readonly Area
         AjustesGerente = new("Ajustes", "settings", Ajustes),
-        AjustesAdministrador = new("Ajustes", "settings", [new("/Administracao/Parametros", "Estabelecimento"), new("/Administracao/Usuarios", "Usuários"), .. Ajustes]);
+        AjustesAdministrador = new("Ajustes", "settings", [new("/Administracao/Parametros", "Estabelecimento"), new("/Administracao/Certificado", "Certificado"), new("/Administracao/Usuarios", "Usuários"), .. Ajustes]);
 
     public static (Area[] Principais, Area? Ajustes) Para(ClaimsPrincipal usuario) =>
         usuario.IsInRole("ADMINISTRADOR") ? ([Hoje, Salao, Caixa, Clientes, Cozinha, Estoque, Financeiro, Relatorios], AjustesAdministrador)

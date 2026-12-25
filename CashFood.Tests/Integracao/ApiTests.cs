@@ -16,7 +16,8 @@ using CashFood.Tests.Dados;
 
 namespace CashFood.Tests.Integracao;
 
-// Uma classe só: os testes do salão dividem o caixa e as mesas, então rodam em sequência.
+// Os testes dividem o banco, o caixa e as mesas: a coleção faz as classes rodarem em sequência.
+[Collection("api")]
 public sealed class ApiTests(ApiFixture api)
 {
     private static readonly HttpMethod Get = HttpMethod.Get, Post = HttpMethod.Post, Put = HttpMethod.Put, Delete = HttpMethod.Delete;

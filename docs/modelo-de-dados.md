@@ -26,6 +26,10 @@ erDiagram
     nota_fiscal ||--|{ nota_fiscal_item : ""
     nota_fiscal ||--o{ titulo : "a pagar"
     fornecedor ||--o{ fornecedor_produto : "vínculo aprendido"
+    conta_corrente ||--o{ extrato_importacao : ""
+    extrato_importacao ||--o{ extrato_lancamento : ""
+    extrato_lancamento ||--o{ extrato_titulo : ""
+    titulo ||--o| extrato_titulo : "conciliado"
 ```
 
 | Na ERS | Aqui | Motivo |
@@ -55,6 +59,20 @@ Estrogonofe de carne (1 un, vendido)
 - Consumo do item = quantidade líquida × fator de correção.
 - Custo por unidade = soma dos itens ÷ rendimento.
 - Vender o prato baixa 100 g da base. A carne só baixa em `producao`.
+
+## SEFAZ e extrato
+
+| Tabela | Para quê |
+|---|---|
+| `certificado_digital` | Uma linha: certificado A1 cifrado, titular, CNPJ e validade |
+| `sefaz_sincronia` | Uma linha: último NSU, próxima consulta permitida e bloqueio |
+| `sefaz_consulta_chave` | Consultas por chave feitas, para respeitar o limite por hora |
+| `nfe_destinada` | Notas emitidas contra o CNPJ: resumo, situação, ciência e XML |
+| `extrato_importacao` | Cada arquivo OFX lido, com período e saldo do banco |
+| `extrato_lancamento` | Linhas do extrato: pendente, conciliada ou ignorada |
+| `extrato_titulo` | Título ligado a uma linha. Um título só entra em uma linha; uma linha pode ter vários títulos |
+
+`nfe_destinada` liga-se a `nfe_importacao` e a `nota_fiscal` pela chave de acesso, sem chave estrangeira: a nota pode chegar antes por qualquer um dos caminhos.
 
 ## Tipos de produto
 

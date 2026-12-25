@@ -25,7 +25,7 @@ Consultas pulam os passos 3 e 4 e leem DTOs direto com Dapper.
 | CQRS, vertical slices | `CashFood.Application/<área>`: comando, validator, handler e DTO juntos |
 | Repository e Unit of Work | Interfaces na Application, implementação com Dapper na Infrastructure |
 | Result | `Domain/Comum/Resultado.cs`. Exceção é só para o inesperado |
-| Options | `JwtOpcoes`, `EstabelecimentoOpcoes`, `SeedOpcoes`, validadas na subida |
+| Options | `SefazOpcoes`, `JwtOpcoes`, `EstabelecimentoOpcoes`, `SeedOpcoes`, validadas na subida |
 | Outbox | `outbox_mensagem` é gravada junto com a mudança; `ProcessadorOutbox` publica e repete com espera crescente |
 | Inbox | `inbox_mensagem` evita consumir um evento duas vezes; `nfe_importacao` faz o mesmo com notas, pela chave de acesso |
 | Idempotência | `chave_idempotencia`, enviada pelo Web em lançamentos, pagamentos, sangrias e produções |
@@ -37,18 +37,36 @@ Consultas pulam os passos 3 e 4 e leem DTOs direto com Dapper.
 - `movimento_estoque` guarda cada entrada e saída com o saldo resultante. O cancelamento devolve o que aqueles movimentos tiraram, mesmo que a ficha tenha mudado depois.
 - Quando o custo de um insumo muda, o evento `CustoProdutoAlterado` recalcula as fichas e os combos que dependem dele.
 
+## Notas na SEFAZ
+
+- Dois web services do Ambiente Nacional: `NFeDistribuicaoDFe` (NT 2014.002) entrega documentos por fila (NSU) ou por chave, e `NFeRecepcaoEvento4` recebe a Ciência da Operação. Não existe consulta por número: a busca por número é feita em `nfe_destinada`, preenchida pela fila.
+- `SincronizadorSefaz` consulta de hora em hora. `sefaz_sincronia` guarda o NSU e o próximo horário permitido; reservar o horário é um único `UPDATE`, então botão e serviço nunca consultam juntos.
+- Em consumo indevido (656), adota o NSU que a SEFAZ devolve e suspende tudo por 61 minutos. Consultas por chave param em 18 por hora, abaixo do limite de 20.
+- As consultas não são `ICommand`: a transação ficaria aberta durante a rede. Cada documento é gravado de forma repetível.
+- A ciência é um evento fiscal assinado (RSA-SHA1, exigência do leiaute) e só sai por ação do usuário.
+- O XML baixado segue para `ReceberXml`, o mesmo caminho do arquivo enviado. Nota cancelada na SEFAZ não pode ser confirmada.
+- Nos testes, `ISefazTransporte` é trocado por uma SEFAZ simulada, que confere a assinatura.
+
+## Conciliação bancária
+
+- `ExtratoLeitor` lê OFX 1.x e 2.x com a mesma varredura de marcas e tolera desvios conhecidos dos bancos: codificação diferente da declarada, linhas de saldo, vírgula decimal, data ou FITID ausentes.
+- O FITID não é confiável como identidade: há bancos que o repetem ou trocam. A reimportação casa cada linha com uma já gravada, pelo FITID quando ele é único no arquivo e, depois, por data, valor e descrição.
+- `Conciliador` (domínio, sem dependências) sugere por valor exato e data próxima, e soma vendas para explicar depósitos de cartão. Empate entre fornecedores diferentes não gera sugestão. Nada é conciliado sem confirmação.
+- `extrato_titulo` guarda a origem do vínculo e os valores anteriores, para desfazer com exatidão.
+
 ## Segurança
 
 - Senhas com PBKDF2 e sal por usuário. JWT assinado com HMAC-SHA256.
 - A cada requisição a API confere se o usuário segue ativo e com o mesmo nível.
 - No Web, o token fica em cookie `HttpOnly` cifrado; os formulários têm antiforgery e a página usa Content-Security-Policy sem script embutido.
+- O certificado digital e a senha dele ficam cifrados (AES-256-GCM) com chave derivada de `Jwt__Chave`. Uma cópia do banco, sozinha, não permite usá-lo. Nenhuma rota o devolve.
 - Login limitado por minuto, por IP, no Web e na API.
 - O leitor de NF-e proíbe DTD e entidades externas. Os valores fiscais são relidos do XML guardado na hora de confirmar: o navegador não consegue alterá-los.
 
 | Nível | Acesso |
 |---|---|
 | Atendente | Salão, abrir e fechar caixa, clientes. Pela API, também quita contas a receber |
-| Gerente | Tudo, menos usuários e dados do estabelecimento |
+| Gerente | Tudo, menos usuários, certificado digital e dados do estabelecimento |
 | Administrador | Tudo |
 
 ## Decisões

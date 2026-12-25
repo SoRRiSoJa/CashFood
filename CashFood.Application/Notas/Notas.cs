@@ -269,7 +269,7 @@ public sealed class NotaHandlers(INotaRepository notas, RecebimentoServico receb
 
 /// <summary>RF_F30: recebe o XML, mostra a prévia e confirma a entrada.</summary>
 public sealed class ImportacaoNfeHandlers(INotaRepository notas, INfeLeitor leitor, IPessoaRepository pessoas, IProdutoRepository produtos,
-    ICadastroRepository cadastros, RecebimentoServico recebimento, IMediator mediator) :
+    ICadastroRepository cadastros, ISefazRepository sefaz, RecebimentoServico recebimento, IMediator mediator) :
     IRequestHandler<ReceberXml, Resultado<Guid>>,
     IRequestHandler<DescartarImportacao, Resultado<Nada>>,
     IRequestHandler<ListarImportacoesPendentes, Resultado<IReadOnlyList<ImportacaoResumo>>>,
@@ -324,6 +324,7 @@ public sealed class ImportacaoNfeHandlers(INotaRepository notas, INfeLeitor leit
         var lida = await LerPendenteAsync(c.Id, travar: true, ct);
         if (!lida.Sucesso) return lida.Erro!;
         var nfe = lida.Valor;
+        if (await sefaz.CanceladaAsync(nfe.Chave, ct)) return Erro.Regra("nfe_cancelada", "O fornecedor cancelou esta nota. Descarte a importação.");
 
         var vinculos = c.Itens.GroupBy(i => i.NumeroItem).ToDictionary(g => g.Key, g => g.First());
         if (vinculos.Count != c.Itens.Count || !vinculos.Keys.ToHashSet().SetEquals(nfe.Itens.Select(i => i.Numero)))
@@ -430,6 +431,7 @@ public sealed class ImportacaoNfeHandlers(INotaRepository notas, INfeLeitor leit
     private async Task<IReadOnlyList<string>> AvisosAsync(NfeDocumento nfe, CancellationToken ct)
     {
         var avisos = new List<string>();
+        if (await sefaz.CanceladaAsync(nfe.Chave, ct)) avisos.Add("O fornecedor cancelou esta nota na SEFAZ. Ela não pode ser lançada.");
         if (!nfe.Autorizada) avisos.Add("O arquivo não traz o protocolo de autorização da SEFAZ. Confira a nota no portal antes de receber.");
         var parametros = await cadastros.ParametrosAsync(ct);
         if (parametros.Cnpj is { } cnpj && nfe.DestinatarioDocumento is { } destino && cnpj != destino)

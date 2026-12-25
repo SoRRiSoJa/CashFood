@@ -1,0 +1,38 @@
+@page
+@model ConciliacaoModel
+@{
+    ViewData["Title"] = "Conciliação bancária"; var p = Model.Painel; var pendente = Model.Status == StatusExtrato.PENDENTE;
+    var sugeridas = pendente ? p?.Linhas.Where(l => l.Titulos.Count > 0).ToList() ?? [] : [];
+}
+<header class="cabecalho"><div><h1>Conciliação bancária</h1><p>Compara o extrato do banco com as contas a pagar e a receber.</p></div></header>
+@if (p is null) { <p class="aviso atencao">Cadastre uma conta bancária em <a href="/Financeiro/Contas">Contas correntes</a> para conciliar o extrato dela.</p> }
+else {
+@if (Model.Contas.Count > 1) { <form method="get" class="filtros"><campo asp-for="Conta" rotulo="Conta" opcoes="Model.Contas" classe="filtro" /><button class="botao">Abrir</button></form> }
+<form method="post" asp-page-handler="Importar" enctype="multipart/form-data" class="bloco enviar"><input type="hidden" name="conta" value="@Model.Conta">
+    <div class="campo"><label for="arquivo">Importar extrato de @Model.Contas.First(c => c.Value == Model.Conta.ToString()).Text</label><input type="file" id="arquivo" name="arquivo" accept=".ofx,.qfx" required>
+        <small>No site do banco, baixe o extrato no formato OFX (ou Money). Pode repetir o período: o que já entrou não se repete.</small></div>
+    <button class="botao principal">Ler extrato</button></form>
+@if (p.Ultima is { } u)
+{
+    <p class="resumo">Extrato até @u.DataFim.Dia().
+    @if (u.Saldo is { } banco) { var dif = banco - u.SaldoSistema!.Value; <text>Em @u.SaldoEm.Dia(), o banco mostra @banco.Moeda() e o CashFood, @u.SaldoSistema.Moeda()</text>@(dif == 0 ? ". Os saldos conferem." : $": diferença de {Math.Abs(dif).Moeda()}.") }</p>
+    <nav class="situacoes" aria-label="Situação das linhas">@foreach (var (st, total) in new[] { (StatusExtrato.PENDENTE, p.Pendentes), (StatusExtrato.CONCILIADO, p.Conciliados), (StatusExtrato.IGNORADO, p.Ignorados) }) {
+        <a href="@Consulta.Montar("/Financeiro/Conciliacao", ("conta", Model.Conta), ("status", st))" aria-current="@(st == Model.Status ? "true" : null)">@st.Rotulo() (@total)</a> }</nav>
+}
+@if (p.Linhas.Count == 0) { <p class="vazio">@(p.Ultima is null ? "Nenhum extrato importado nesta conta." : pendente ? "Tudo conciliado." : "Nenhuma linha nesta situação.")</p> }
+else {
+if (sugeridas.Count > 0) { <div class="barra-lote"><p>@(sugeridas.Count == 1 ? "1 linha tem sugestão." : $"{sugeridas.Count} linhas têm sugestão.") Confira e confirme.</p>
+    <form method="post" asp-page-handler="Conciliar"><input type="hidden" name="conta" value="@Model.Conta"><input type="hidden" name="pares" value="@ConciliacaoModel.Compactar(sugeridas)"><button class="botao" data-confirmar="Conciliar @(sugeridas.Count == 1 ? "a linha sugerida" : $"as {sugeridas.Count} linhas sugeridas")? Os lançamentos em aberto serão quitados na data do banco.">Conciliar todas as sugestões</button></form></div> }
+<div class="rolagem"><table class="tabela extrato"><thead><tr><th>Data</th><th>No banco</th><th class="n">Valor</th><th>@(Model.Status == StatusExtrato.PENDENTE ? "Sugestão do CashFood" : "No CashFood")</th><th></th></tr></thead>
+<tbody>@foreach (var l in p.Linhas) {
+    <tr><td>@l.Linha.Data.Dia()</td><td>@l.Linha.Descricao</td><td class="n @(l.Linha.Valor < 0 ? "saida" : "")">@l.Linha.Valor.Moeda()</td>
+    <td>@if (l.Titulos.Count == 0) { <span class="opcional">@(pendente ? "Nenhum lançamento com esse valor" : "–")</span> }
+        else if (l.Titulos.Count == 1) { var t = l.Titulos[0]; @t.Favorecido<small>@t.Descricao, @(t.Status == StatusTitulo.ABERTO ? "vence em" : "quitado em") @t.DataPrevista.Dia()</small> }
+        else { var (de, ate) = (l.Titulos.Min(t => t.DataPrevista), l.Titulos.Max(t => t.DataPrevista)); <text>@l.Titulos.Count lançamentos de @string.Join(", ", l.Titulos.Select(t => t.MeioPagamento).Distinct())</text><small>somam @l.Titulos.Sum(t => t.Liquido).Moeda() já sem as taxas, @(de == ate ? $"em {de.Dia()}" : $"de {de.Dia()} a {ate.Dia()}")</small> }</td>
+    <td><div class="acoes">@if (pendente) {
+        if (l.Titulos.Count > 0) { <form method="post" asp-page-handler="Conciliar"><input type="hidden" name="conta" value="@Model.Conta"><input type="hidden" name="pares" value="@ConciliacaoModel.Compactar([l])"><button class="ligacao">Conciliar</button></form> }
+        <a href="/Financeiro/Conciliacao/@l.Linha.Id">@(l.Titulos.Count > 0 ? "Trocar" : "Resolver")</a>
+        <form method="post" asp-page-handler="Ignorar" asp-route-id="@l.Linha.Id"><input type="hidden" name="conta" value="@Model.Conta"><button class="ligacao perigo">Ignorar</button></form> }
+        else { <form method="post" asp-page-handler="Desfazer" asp-route-id="@l.Linha.Id"><input type="hidden" name="conta" value="@Model.Conta"><input type="hidden" name="status" value="@Model.Status"><button class="ligacao" data-confirmar="@(Model.Status == StatusExtrato.CONCILIADO ? "Desfazer? O que esta conciliação quitou volta a ficar em aberto, e o que ela criou é apagado." : null)">@(Model.Status == StatusExtrato.CONCILIADO ? "Desfazer" : "Voltar para pendentes")</button></form> }</div></td></tr> }</tbody></table></div>
+@if (p.Linhas.Count >= 200) { <p class="vazio">Mostrando 200 linhas. @(pendente ? "As próximas aparecem conforme você resolve estas." : "São as mais recentes.")</p> }
+} }

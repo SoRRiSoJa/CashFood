@@ -99,7 +99,30 @@ Na próxima nota do mesmo fornecedor, os itens já vêm ligados. A mesma nota n�
 
 ![Conferência dos itens da NF-e](imagens/nfe.png)
 
-Sem o XML, use **Digitar nota**.
+Sem o XML, busque a nota na SEFAZ ou use **Digitar nota**.
+
+### Buscar a nota na SEFAZ
+
+Serve para quando o fornecedor não mandou o XML. O administrador prepara uma vez:
+
+1. Confira o CNPJ em **Ajustes > Estabelecimento**.
+2. Em **Ajustes > Certificado**, envie o certificado e-CNPJ **tipo A1** (arquivo `.pfx` ou `.p12`) e a senha. O tipo A3, em cartão ou token, não funciona.
+
+Daí em diante, o CashFood consulta a SEFAZ de hora em hora. Em **Estoque > Notas de entrada > Buscar na SEFAZ**:
+
+1. Procure pelo **número**, pelo fornecedor ou pela **chave de acesso** de 44 posições do DANFE.
+2. Clique em **Dar ciência e baixar**. O sistema registra a Ciência da Operação na SEFAZ e recebe o XML.
+3. Confira os itens como em qualquer nota importada.
+
+![Notas emitidas para o CNPJ da casa](imagens/sefaz.png)
+
+O que saber antes:
+
+- **O número só acha notas que já estão na lista.** A SEFAZ não tem busca por número. Se a nota não aparecer, cole a chave de acesso.
+- **A lista começa quando você ativa.** Na primeira consulta, a SEFAZ pode responder que não há nada: ela passa a guardar a fila a partir daí. Pela chave, dá para buscar notas dos últimos 90 dias.
+- **A ciência é um registro fiscal** em nome da empresa. Diz que você sabe que a nota existe, sem confirmar a compra. Combine com seu contador quem envia a resposta final (confirmação ou recusa), que o CashFood não envia.
+- **Há limites.** A SEFAZ aceita uma consulta da fila por hora e 20 por chave. Passar disso bloqueia o CNPJ por uma hora, então o CashFood para antes. Se o contador ou outro sistema usa o mesmo CNPJ, o limite é dividido entre eles.
+- **Certificado vence em um ano.** A tela avisa 30 dias antes.
 
 ### Corrigir o saldo
 
@@ -110,6 +133,25 @@ Em **Estoque > Saldos**, clique em **Ajustar**, informe a quantidade contada e o
 - **A pagar** recebe as parcelas das notas. Aluguel, luz e salários entram por **Lançar despesa**.
 - **A receber** recebe as vendas no cartão, com vencimento pelo prazo da forma de pagamento.
 - Quando o dinheiro sair ou entrar, use **Pagar** ou **Receber** para dar baixa.
+
+### Conciliar com o extrato do banco
+
+1. No site do banco, baixe o extrato da conta corrente em **OFX** (alguns chamam de Money).
+2. Em **Financeiro > Conciliação**, escolha a conta e envie o arquivo. Repetir o período não duplica nada.
+3. Para cada linha, o sistema sugere o lançamento de mesmo valor em data próxima. Um depósito da operadora de cartão é comparado com a soma das vendas, já sem as taxas.
+4. Confira e use **Conciliar**, ou **Conciliar todas as sugestões**. O que estava em aberto é quitado na data do banco.
+
+![Linhas do extrato com as sugestões](imagens/conciliacao.png)
+
+| Situação | O que fazer |
+|---|---|
+| Tarifa ou outra linha que não está no sistema | **Resolver > Criar um lançamento novo** |
+| Boleto pago com juros ou desconto | **Resolver**, escolha a conta e marque **Registrar a diferença como juros ou desconto** |
+| Uma linha para vários lançamentos | **Resolver** e marque todos; a soma aparece embaixo |
+| Aplicação automática e outras linhas que não interessam | **Ignorar** |
+| Conciliou errado | Em **Conciliadas**, use **Desfazer** |
+
+No alto da página, compare o saldo do banco com o do CashFood. Se tudo estiver conciliado e ainda houver diferença, confira o **saldo inicial** em **Ajustes > Contas correntes**.
 
 ## Relatórios
 
@@ -122,7 +164,9 @@ Em **Estoque > Saldos**, clique em **Ajustar**, informe a quantidade contada e o
 
 ## Palavras do sistema
 
+- **Chave de acesso:** as 44 posições impressas no DANFE, que identificam a nota.
 - **CMV:** custo da mercadoria vendida, em porcentagem do preço. Um prato que custa R$ 7,80 e é vendido por R$ 22,00 tem CMV de 35,5%.
+- **Conciliação:** conferir o extrato do banco com o que está no sistema.
 - **Custo médio:** média ponderada entre o que havia no estoque e o que chegou.
 - **Sangria:** retirada de dinheiro da gaveta.
 - **Suprimento:** reforço de dinheiro na gaveta.

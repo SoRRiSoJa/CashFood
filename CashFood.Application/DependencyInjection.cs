@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<EstoqueServico>();
         services.AddScoped<CustoServico>();
         services.AddScoped<RecebimentoServico>();
+        services.AddScoped<SefazServico>();
         return services;
     }
 }

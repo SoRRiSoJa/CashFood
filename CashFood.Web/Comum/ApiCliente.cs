@@ -54,14 +54,16 @@ public sealed class ApiCliente(HttpClient http)
         }
     }
 
-    public async Task<Resultado<Guid>> EnviarXmlAsync(IFormFile arquivo, CancellationToken ct)
+    public async Task<Resultado<T>> EnviarArquivoAsync<T>(HttpMethod metodo, string caminho, IFormFile arquivo, (string Nome, string Valor)? campo, CancellationToken ct)
     {
         using var conteudo = new MultipartFormDataContent();
         using var parte = new StreamContent(arquivo.OpenReadStream());
-        parte.Headers.ContentType = new MediaTypeHeaderValue("application/xml");
-        conteudo.Add(parte, "arquivo", "nfe.xml");
-        using var resposta = await http.PostAsync("api/v1/notas/importacoes", conteudo, ct);
-        return await LerAsync<Guid>(resposta, ct);
+        parte.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        conteudo.Add(parte, "arquivo", arquivo.FileName is { Length: > 0 } nome ? nome : "arquivo");
+        if (campo is { } c) conteudo.Add(new StringContent(c.Valor), c.Nome);
+        using var requisicao = new HttpRequestMessage(metodo, $"api/v1/{caminho}") { Content = conteudo };
+        using var resposta = await http.SendAsync(requisicao, ct);
+        return await LerAsync<T>(resposta, ct);
     }
 
     private async Task<Resultado<T>> EnviarAsync<T>(HttpMethod metodo, string caminho, object? corpo, CancellationToken ct)

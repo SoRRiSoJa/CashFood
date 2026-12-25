@@ -21,9 +21,10 @@ ERP para restaurantes e lanchonetes, reescrito em C#/.NET 11 a partir da ERS "ER
 - **Cozinha** RF_F5, F6, F7: pré-preparo, ficha técnica, combos
 - **Estoque** RF_F8, F25, F26 e **RF_F30 (NF-e XML)** — adiado na ERS, incluído por decisão do dono do projeto
 - **Salão e caixa** RF_F9 a F17, F19, F20, F21
-- **Financeiro** RF_F1 a F4, F28, F32
+- **Financeiro** RF_F1 a F4, F28, F32 e **RF_F27 (conciliação OFX)** — adiado na ERS, incluído por decisão do dono do projeto
+- **SEFAZ** RF_F39 (busca de NF-e por fila e chave) e RF_B11 (certificado digital A1)
 - **Relatórios** RF_S1 a RF_S8
-- **Fora do escopo** (adiados na ERS 2.5): RF_F18, F22, F23, F24, F27, F29, F31 — cupom fiscal/SAT, entregas, OFX, TEF
+- **Fora do escopo** (adiados na ERS 2.5): RF_F18, F22, F23, F24, F29, F31 — cupom fiscal/SAT, entregas, TEF
 
 ## Modelo de dados: o que mudou em relação à ERS
 
@@ -59,6 +60,13 @@ Salvar cria nova versão e desativa a anterior.
 valores fiscais são **relidos do XML guardado**; do cliente vêm só o vínculo dos itens, a conversão
 de embalagem e a quantidade recebida. O vínculo fica em `fornecedor_produto` para a próxima nota.
 
+**SEFAZ.** Não existe consulta por número de nota: a fila (NSU) alimenta `nfe_destinada`, e a busca por número é local.
+Uma consulta da fila por hora; a 656 bloqueia o CNPJ, então nunca insistir. Ciência da Operação só por ação explícita do usuário.
+Chamadas à SEFAZ não são `ICommand` (sem transação aberta durante a rede). Testes usam `SefazFalsa`; nunca chamar o serviço real em teste.
+
+**Conciliação.** O sistema sugere, a pessoa confirma. FITID não identifica linha (bancos repetem e trocam).
+Conciliar quita na data do banco; desfazer reabre o que quitou e apaga o que criou.
+
 **Pagamento.** Meio com prazo 0 gera título quitado; com prazo, título em aberto com o vencimento previsto.
 A mesa só fecha com saldo zero. Um caixa aberto por vez.
 
@@ -67,7 +75,7 @@ A mesa só fecha com saldo zero. Um caixa aberto por vez.
 ```
 CashFood.Domain          entidades, enums, cálculos, Result — sem dependências
 CashFood.Application     slices por funcionalidade (comando/consulta, validator, handler), DTOs, interfaces
-CashFood.Infrastructure  Dapper, UnitOfWork, migrator, leitor de NF-e, outbox/inbox, JWT
+CashFood.Infrastructure  Dapper, UnitOfWork, migrator, leitor de NF-e, cliente SEFAZ, leitor OFX, outbox/inbox, JWT
 CashFood.API             controllers, middleware, Swagger, composition root
 CashFood.Web             Razor Pages + cliente HTTP tipado
 CashFood.Tests           xUnit + Bogus; integração com Testcontainers
