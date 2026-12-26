@@ -29,6 +29,8 @@ public sealed class ApiFixture : IAsyncLifetime
     private WebApplicationFactory<Program> _app = null!;
     public HttpClient Admin { get; private set; } = null!;
     public SefazFalsa Sefaz { get; } = new();
+    /// <summary>Falso começa como uma casa nova: só o cadastro básico, sem produto nem venda.</summary>
+    public bool Demo { get; init; } = true;
 
     public async ValueTask InitializeAsync()
     {
@@ -38,7 +40,7 @@ public sealed class ApiFixture : IAsyncLifetime
             .UseSetting("ConnectionStrings:CashFood", _banco.GetConnectionString())
             .UseSetting("Jwt:Chave", "chave-exclusiva-dos-testes-com-mais-de-32-caracteres")
             .UseSetting("Seed:AdminSenha", SenhaAdmin)
-            .UseSetting("Seed:Demo", "true")
+            .UseSetting("Seed:Demo", Demo ? "true" : "false")
             .UseSetting("Sefaz:Automatico", "false")
             .UseSetting("Sefaz:SegundosAposCiencia", "0")
             .UseSetting("Serilog:MinimumLevel:Default", "Error")
@@ -47,6 +49,9 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     public IServiceProvider Servicos => _app.Services;
+
+    /// <summary>Ligação direta com a API, sem rede, para outro programa consumi-la.</summary>
+    public HttpMessageHandler Canal() => _app.Server.CreateHandler();
 
     public HttpClient Anonimo() => _app.CreateClient();
 

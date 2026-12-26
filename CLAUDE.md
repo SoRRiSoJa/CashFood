@@ -101,6 +101,7 @@ Convenções:
 - Comando que grava implementa `ICommand<T>`: o `TransacaoBehavior` abre a transação e só confirma se o Result for sucesso.
 - Operação que não pode repetir implementa `IIdempotente` (chave gravada na mesma transação).
 - Toda chamada HTTP é uma interface Refit, com `TypeInfoResolver` explícito no JSON. Teste nunca chama serviço externo: use as versões falsas.
+- `TelasTests` abre todas as telas. Página nova com parâmetro na rota precisa de um endereço em `exemplos`, um por situação que muda a tela.
 - Mapeamento Entity ↔ DTO manual. **Sem AutoMapper e sem EF Core.**
 - Linhas de produto alteradas em estoque são travadas em ordem de id (`FOR UPDATE`) para evitar deadlock.
 - Migration aplicada não se edita; cria-se outra. O migrator confere o hash.
