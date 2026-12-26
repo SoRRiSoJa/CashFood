@@ -1,0 +1,28 @@
+@page
+@model EntregadoresModel
+@{ ViewData["Title"] = "Entregadores"; var formulario = Model.Gerencia; }
+<header class="cabecalho"><div><h1>Entregadores</h1><p>A posição só é registrada durante o turno, que o entregador inicia e encerra no próprio celular.</p></div></header>
+<div class="@(formulario ? "lado" : "")">
+<div>
+@if (Model.Lista.Count == 0) { <p class="vazio">Nenhum entregador cadastrado.</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th>Entregador</th><th>Veículo</th><th class="n">Por entrega</th><th>Turno</th><th class="n">A acertar</th></tr></thead><tbody>
+@foreach (var e in Model.Lista)
+{
+    <tr class="@(e.Ativo ? "" : "apagado")"><td>@if (formulario) { <a href="?id=@e.Id">@e.Nome</a> } else { @e.Nome }<small>@Formatos.Telefone(e.Telefone)</small></td><td>@e.Veiculo.Rotulo()<small>@e.Placa</small></td><td class="n">@e.ValorEntrega.Moeda()</td>
+        <td>@if (e.Ativo) { <form method="post" asp-page-handler="Turno"><input type="hidden" name="id" value="@e.Id"><input type="hidden" name="iniciar" value="@(e.TurnoInicio is null ? "true" : "false")">@(e.TurnoInicio is { } t ? $"Desde {t.Hora()} " : "")<button class="ligacao">@(e.TurnoInicio is null ? "Iniciar turno" : "Encerrar")</button></form> } else { <text>Inativo</text> }</td>
+        <td class="n">@if (e.AAcertar == 0) { <text>–</text> } else if (formulario) { <a href="/Entregas/Acerto/@e.Id">@e.AAcertar @(e.AAcertar == 1 ? "entrega" : "entregas")</a> } else { @e.AAcertar }</td></tr>
+}
+</tbody></table></div> }
+</div>
+@if (formulario) {
+<form method="post" class="bloco"><h2>@(Model.Dados.Id is null ? "Novo entregador" : "Alterar entregador")</h2><partial name="_Erros" /><input type="hidden" asp-for="Dados.Id">
+    <campo asp-for="Dados.Nome" rotulo="Nome" obrigatorio="true" ctl-maxlength="150" /><campo asp-for="Dados.Telefone" rotulo="Telefone com DDD" tipo="tel" obrigatorio="true" />
+    <campo asp-for="Dados.Veiculo" rotulo="Veículo" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<Veiculo>()" /><campo asp-for="Dados.Placa" rotulo="Placa" ctl-maxlength="8" />
+    <campo asp-for="Dados.ValorEntrega" rotulo="Valor pago por entrega (R$)" obrigatorio="true" />
+    <campo asp-for="Dados.Login" rotulo="Usuário para entrar no celular" obrigatorio="true" ctl-autocomplete="off" ctl-autocapitalize="none" />
+    <campo asp-for="Dados.Senha" rotulo="Senha" tipo="password" obrigatorio="@(Model.Dados.Id is null)" ajuda="@(Model.Dados.Id is null ? "Mínimo de 8 caracteres." : "Em branco, mantém a atual.")" ctl-autocomplete="new-password" />
+    <campo asp-for="Dados.Ativo" rotulo="Ativo" />
+    <div class="acoes">@if (Model.Dados.Id is not null) { <a class="botao" href="/Entregas/Entregadores">Voltar</a> }<button class="botao principal">Salvar entregador</button></div>
+    @if (Model.Dados.Id is not null) { <p class="legenda"><button class="ligacao" name="id" value="@Model.Dados.Id" formaction="/DadosPessoais?handler=Exportar">Baixar os dados pessoais desta pessoa</button></p> }</form> }
+</div>

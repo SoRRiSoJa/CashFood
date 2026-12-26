@@ -1,8 +1,8 @@
 @page
 @model ErroModel
-@{ ViewData["Title"] = Model.Titulo; if (User.Identity?.IsAuthenticated != true) Layout = null; }
+@{ ViewData["Title"] = Model.Titulo; if (User.Identity?.IsAuthenticated != true || User.IsInRole("ENTREGADOR")) Layout = "_Simples"; }
 <div class="bloco estreito">
     <h1>@Model.Titulo</h1>
     <p>@Model.Detalhe</p>
-    <p><a class="botao" href="/">Voltar ao início</a></p>
+    @if (User.Identity?.IsAuthenticated == true) { <p><a class="botao" href="/">Voltar ao início</a></p> }
 </div>

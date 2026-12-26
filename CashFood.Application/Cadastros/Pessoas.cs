@@ -13,10 +13,11 @@ public sealed class PessoaDados
     public string Nome { get; init; } = "";
     public string? NomeFantasia { get; init; }
     public string? Documento { get; init; }
-    public string? Rg { get; init; }
+    /// <summary>Só no contrato de trabalho, como sexo e nascimento: para cliente e fornecedor não há por que pedir.</summary>
+    public string? Rg { get; set; }
     public string? InscricaoEstadual { get; init; }
-    public Sexo? Sexo { get; init; }
-    public DateOnly? DataNascimento { get; init; }
+    public Sexo? Sexo { get; set; }
+    public DateOnly? DataNascimento { get; set; }
     public string? Endereco { get; init; }
     public string? Numero { get; init; }
     public string? Complemento { get; init; }
@@ -65,7 +66,7 @@ public interface IPessoaRepository
     Task<long?> IdPorDocumentoAsync(string documento, CancellationToken ct);
     Task<bool> TemPapelAsync(Papel papel, long id, CancellationToken ct);
     Task<bool> EhFuncionarioAsync(long id, CancellationToken ct);
-    Task<long> SalvarPessoaAsync(long? id, PessoaDados pessoa, CancellationToken ct);
+    Task<long> SalvarPessoaAsync(long? id, PessoaDados pessoa, CancellationToken ct, bool trabalhista = false);
     Task SalvarParceiroAsync(Papel papel, long pessoaId, string? observacao, CancellationToken ct);
     Task<Pagina<PessoaResumo>> ListarFuncionariosAsync(string? busca, bool incluirInativos, Paginacao pagina, CancellationToken ct);
     Task<FuncionarioDto?> ObterFuncionarioAsync(long id, CancellationToken ct);
@@ -150,7 +151,7 @@ public sealed class PessoaHandlers(IPessoaRepository pessoas) :
     public async Task<Resultado<long>> Handle(SalvarParceiro c, CancellationToken ct)
     {
         if (c.Id is { } id && !await pessoas.TemPapelAsync(c.Papel, id, ct)) return Erro.NaoEncontrado(Nome(c.Papel));
-        var pessoa = await ResolverPessoaAsync(c.Id, c.Pessoa, p => pessoas.TemPapelAsync(c.Papel, p, ct), ct);
+        var pessoa = await ResolverPessoaAsync(c.Id, c.Pessoa, p => pessoas.TemPapelAsync(c.Papel, p, ct), false, ct);
         if (!pessoa.Sucesso) return pessoa;
         await pessoas.SalvarParceiroAsync(c.Papel, pessoa.Valor, c.Observacao, ct);
         return pessoa;
@@ -165,14 +166,14 @@ public sealed class PessoaHandlers(IPessoaRepository pessoas) :
     public async Task<Resultado<long>> Handle(SalvarFuncionario c, CancellationToken ct)
     {
         if (c.Id is { } id && !await pessoas.EhFuncionarioAsync(id, ct)) return Erro.NaoEncontrado("Funcionário");
-        var pessoa = await ResolverPessoaAsync(c.Id, c.Pessoa, p => pessoas.EhFuncionarioAsync(p, ct), ct);
+        var pessoa = await ResolverPessoaAsync(c.Id, c.Pessoa, p => pessoas.EhFuncionarioAsync(p, ct), true, ct);
         if (!pessoa.Sucesso) return pessoa;
         await pessoas.SalvarFuncionarioAsync(pessoa.Valor, c.Contrato, ct);
         return pessoa;
     }
 
     // Um documento já cadastrado com outro papel (ex.: cliente que vira fornecedor) reaproveita a pessoa.
-    private async Task<Resultado<long>> ResolverPessoaAsync(long? id, PessoaDados dados, Func<long, Task<bool>> jaTemPapel, CancellationToken ct)
+    private async Task<Resultado<long>> ResolverPessoaAsync(long? id, PessoaDados dados, Func<long, Task<bool>> jaTemPapel, bool trabalhista, CancellationToken ct)
     {
         var documento = Documento.Normalizar(dados.Documento);
         if (documento is not null && await pessoas.IdPorDocumentoAsync(documento, ct) is { } existente && existente != id)
@@ -181,7 +182,7 @@ public sealed class PessoaHandlers(IPessoaRepository pessoas) :
                 return Erro.Conflito("documento_em_uso", "Já existe um cadastro com este CPF ou CNPJ.");
             id = existente;
         }
-        return await pessoas.SalvarPessoaAsync(id, dados, ct);
+        return await pessoas.SalvarPessoaAsync(id, dados, ct, trabalhista);
     }
 
     private static string Nome(Papel papel) => papel == Papel.CLIENTE ? "Cliente" : "Fornecedor";

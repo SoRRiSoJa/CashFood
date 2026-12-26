@@ -66,19 +66,24 @@ document.addEventListener("focusin", e => {
 });
 document.addEventListener("focusout", () => dica.hidden = true);
 
-/* Troca um trecho da página pela versão nova do servidor, sem atrapalhar quem está usando */
+/* Troca um trecho da página pela versão nova do servidor, sem atrapalhar quem está usando.
+   Elemento com id recupera o foco depois da troca; sem id, a troca espera. */
 function atualizarSozinho(alvo) {
     setInterval(async () => {
-        if (document.hidden || $("dialog[open]") || alvo.contains(document.activeElement) || $("details[open]", alvo)) return;
+        const foco = alvo.contains(document.activeElement) ? document.activeElement : null;
+        if (document.hidden || $("dialog[open]") || (foco && !foco.id) || $("details[open], input:checked", alvo)) return;
         try {
             const r = await fetch(location.href);
             if (!r.ok || r.redirected) return;
             const novo = new DOMParser().parseFromString(await r.text(), "text/html").getElementById(alvo.id);
-            if (novo) alvo.replaceChildren(...novo.childNodes);
+            if (!novo) return;
+            alvo.replaceChildren(...novo.childNodes);
+            if (foco) document.getElementById(foco.id)?.focus({ preventScroll: true });
+            alvo.dispatchEvent(new Event("atualizado", { bubbles: true }));
         } catch { /* sem rede: tenta na próxima */ }
     }, alvo.dataset.atualizar * 1000);
 }
-if ($("#painel")) atualizarSozinho($("#painel"));
+$$("[data-atualizar]").forEach(atualizarSozinho);
 
 /* Linhas que se repetem (ingredientes, parcelas, telefones) */
 $$("[data-editor]").forEach(editor => {
@@ -120,7 +125,6 @@ if (mapa) {
         abrir(d);
         $("[name=pessoas]", d).select();
     });
-    atualizarSozinho(mapa);
 }
 
 /* Cardápio da mesa: monta a comanda aqui e lança de uma vez */
@@ -336,5 +340,39 @@ if (conciliar) {
         $("button.principal", conciliar).disabled = !marcados.length;
     };
     conciliar.addEventListener("change", atualizar);
+    atualizar();
+}
+
+/* Saída de entregas: conta os pedidos marcados nas colunas */
+const saida = $("[data-saida]");
+if (saida) {
+    const atualizar = () => {
+        const marcados = $$("#pedidos [name=pedidos]:checked").length;
+        $("[data-contagem]", saida).textContent = marcados ? `${marcados} ${marcados === 1 ? "pedido marcado" : "pedidos marcados"}` : "Marque os pedidos que vão sair";
+        $("button", saida).disabled = !marcados;
+    };
+    document.addEventListener("change", atualizar);
+    $("#pedidos").addEventListener("atualizado", atualizar);
+    atualizar();
+}
+
+/* Acerto com o entregador: o que ele entrega em dinheiro e o que recebe */
+const acerto = $("[data-acerto]");
+if (acerto) {
+    const atualizar = () => {
+        const total = { dinheiro: 0, outros: 0, repasse: 0 };
+        $$("[data-linha]", acerto).filter(l => $("[name=pedidos]", l).checked).forEach(l => {
+            const meio = $("select", l)?.selectedOptions[0];
+            if (meio) total[meio.dataset.dinheiro ? "dinheiro" : "outros"] += Number(l.dataset.saldo);
+            total.repasse += Number(l.dataset.repasse);
+        });
+        for (const [nome, valor] of Object.entries(total)) $(`[data-total=${nome}]`, acerto).textContent = moeda(valor);
+        const agora = $("[name=pagarDoCaixa]:checked", acerto).value === "true", ganho = total.repasse + ler($("[name=adicional]", acerto).value), fica = total.dinheiro - ganho;
+        $("[data-depois]", acerto).hidden = agora;
+        $("[data-acerto-final]", acerto).textContent = !agora ? `Ele entrega ${moeda(total.dinheiro)} e recebe ${moeda(ganho)} depois.`
+            : fica >= 0 ? `Descontando o que ele ganhou, entram ${moeda(fica)} no caixa.` : `Saem ${moeda(-fica)} do caixa para ele.`;
+        $("button.principal", acerto).disabled = !$("[name=pedidos]:checked", acerto);
+    };
+    acerto.addEventListener("input", atualizar);
     atualizar();
 }

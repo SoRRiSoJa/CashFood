@@ -45,6 +45,8 @@ public sealed class RelatorioRepository(SessaoDb db) : IRelatorioRepository
 
     public Task<IReadOnlyList<FaturamentoDia>> FaturamentoAsync(DateOnly de, DateOnly ate, CancellationToken ct) => db.ListarAsync<FaturamentoDia>("""
         select d::date as dia, count(v.id)::int as vendas, coalesce(sum(v.numero_pax), 0)::int as pessoas, coalesce(sum(v.valor_total), 0) as faturamento,
+               count(v.id) filter (where v.canal = 'ENTREGA')::int as entregas, coalesce(sum(v.valor_total) filter (where v.canal = 'ENTREGA'), 0) as faturamento_entregas,
+               coalesce(sum(v.taxa_entrega), 0) as taxas_entrega,
                round(coalesce(sum((select sum(i.quantidade * i.custo_unitario) from venda_item i where i.venda_id = v.id and not i.cancelado)), 0), 2) as custo
           from generate_series(@de::date, @ate::date, interval '1 day') d
           left join venda v on v.status = 'FECHADA' and v.fechada_em >= d and v.fechada_em < d + interval '1 day'

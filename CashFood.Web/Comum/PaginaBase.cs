@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CashFood.Web.Comum;
 
-public abstract class PaginaBase(ApiCliente api) : PageModel
+public abstract class PaginaBase(ICashFoodApi api) : PageModel
 {
-    protected ApiCliente Api { get; } = api;
+    protected ICashFoodApi Api { get; } = api;
 
     public bool Gerencia => User.IsInRole("GERENTE") || User.IsInRole("ADMINISTRADOR");
 

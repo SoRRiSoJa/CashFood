@@ -99,7 +99,7 @@ public sealed class SalvarUsuarioValidator : AbstractValidator<SalvarUsuario>
             .WithMessage("Use só letras, números, ponto, hífen e sublinhado no login.");
         RuleFor(c => c.Senha).NotEmpty().When(c => c.Id is null);
         RuleFor(c => c.Senha).Length(8, 200).When(c => !string.IsNullOrEmpty(c.Senha));
-        RuleFor(c => c.Nivel).IsInEnum();
+        RuleFor(c => c.Nivel).IsInEnum().NotEqual(NivelAcesso.ENTREGADOR).WithMessage("O acesso do entregador é criado em Entregas, Entregadores.");
     }
 }
 

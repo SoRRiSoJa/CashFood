@@ -30,30 +30,7 @@
         {
             <p class="vazio">Nada lançado ainda. Escolha os produtos no cardápio.</p>
         }
-        <ul class="itens">
-            @foreach (var i in ativos)
-            {
-                <li>
-                    <div class="descricao">
-                        <strong>@i.Produto</strong>
-                        @if (i.Escolhas is not null) { <span>@i.Escolhas</span> }
-                        @if (i.Observacao is not null) { <span>Obs.: @i.Observacao</span> }
-                        <span>@i.PrecoUnitario.Moeda() cada@(i.QuantidadePaga > 0 ? $", {i.QuantidadePaga.Qtd()} já paga(s)" : "")</span>
-                    </div>
-                    <form method="post" asp-page-handler="Quantidade" class="passo">
-                        <input type="hidden" name="itemId" value="@i.Id">
-                        <button name="quantidade" value="@((i.Quantidade - 1).ToString("0.####", Formatos.Br))" aria-label="Diminuir @i.Produto" @(i.Quantidade <= 1 ? "data-confirmar=\"Cancelar este item?\"" : "")>−</button>
-                        <output>@i.Quantidade.Qtd()</output>
-                        <button name="quantidade" value="@((i.Quantidade + 1).ToString("0.####", Formatos.Br))" aria-label="Aumentar @i.Produto">+</button>
-                    </form>
-                    <span class="valor">@i.Subtotal.Moeda()</span>
-                    <div class="mais">
-                        <button type="button" class="ligacao" data-transferir="@i.Id" data-produto="@i.Produto" data-quantidade="@i.QuantidadeAberta.ToString("0.####", Formatos.Br)" disabled="@(outras.Count == 0)">Transferir</button>
-                        <form method="post" asp-page-handler="Cancelar"><input type="hidden" name="itemId" value="@i.Id"><button class="ligacao perigo" data-confirmar="Cancelar @i.Quantidade.Qtd() × @i.Produto? O estoque será devolvido.">Cancelar</button></form>
-                    </div>
-                </li>
-            }
-        </ul>
+        <partial name="_Itens" model="(Model, true, outras.Count > 0)" />
         <dl class="totais">
             <div><dt>Total</dt><dd>@Model.Venda.Total.Moeda()</dd></div>
             @foreach (var p in Model.Venda.Pagamentos) { <div class="pago"><dt>Pago: @p.MeioPagamento@(p.Parcelas > 1 ? $" em {p.Parcelas}x" : "")</dt><dd>− @p.Valor.Moeda()</dd></div> }
@@ -69,40 +46,9 @@
         }
     </section>
 
-    <section class="cardapio" aria-labelledby="t-cardapio" data-cardapio>
-        <div class="busca-cardapio">
-            <h2 id="t-cardapio">Cardápio</h2>
-            <label class="so-leitor" for="busca-produto">Buscar por nome ou código</label>
-            <input type="search" id="busca-produto" placeholder="Nome ou código" autocomplete="off">
-        </div>
-        @foreach (var grupo in Model.Cardapio.GroupBy(p => p.Grupo).OrderBy(g => g.Min(p => p.Tipo == TipoProduto.MERCADORIA ? 1 : 0)))
-        {
-            <div class="grupo">
-                <h3>@grupo.Key</h3>
-                <div class="produtos">
-                    @foreach (var p in grupo)
-                    {
-                        var esgotado = p.Tipo == TipoProduto.MERCADORIA && p.EstoqueAtual < 1;
-                        <button type="button" data-produto-id="@p.Id" data-nome="@p.Descricao" data-codigo="@p.CodigoReferencia" data-preco="@p.PrecoVenda.ToString(CultureInfo.InvariantCulture)" data-combo="@(p.Tipo == TipoProduto.COMBO ? "sim" : null)" disabled="@esgotado">
-                            <span>@p.Descricao</span>
-                            <strong>@(esgotado ? "Esgotado" : p.PrecoVenda.Moeda())</strong>
-                        </button>
-                    }
-                </div>
-            </div>
-        }
-        <p class="vazio" data-sem-resultado hidden>Nenhum produto com esse nome ou código.</p>
-        <form method="post" asp-page-handler="Lancar" class="lancar" data-lancar hidden>
-            <h3>A lançar</h3>
-            <ul></ul>
-            <input type="hidden" name="comanda"><input type="hidden" name="chave" value="@Guid.NewGuid()">
-            <div class="acoes"><button type="button" class="botao" data-limpar>Limpar</button><button class="botao principal">Lançar <span data-total></span></button></div>
-        </form>
-    </section>
+    <partial name="_Cardapio" model="Model" />
 </div>
 
-<dialog id="dlg-combo" aria-labelledby="t-combo"><form method="dialog"><h2 id="t-combo"></h2><div data-etapas></div>
-    <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal" value="ok">Adicionar</button></div></form></dialog>
 
 <dialog id="dlg-transferir" aria-labelledby="t-transferir">
     <form method="post" asp-page-handler="TransferirItem">
@@ -134,35 +80,4 @@
     <form method="post" asp-page-handler="Cliente" class="acoes"><button type="button" class="botao" data-fechar>Voltar</button>@if (v.ClienteId is not null) { <button class="botao">Remover cliente</button> }</form>
 </dialog>
 
-<dialog id="dlg-pagar" class="amplo" aria-labelledby="t-pagar" data-saldo="@Model.Venda.Saldo.ToString(CultureInfo.InvariantCulture)">
-    <form method="post" asp-page-handler="Pagar" data-pagamento>
-        <h2 id="t-pagar">Receber da mesa @v.Mesa</h2>
-        <input type="hidden" name="chave" value="@Guid.NewGuid()">
-        <fieldset class="opcoes">
-            <legend>O que será pago</legend>
-            <label><input type="radio" name="modo" value="total" checked> Tudo, @Model.Venda.Saldo.Moeda()</label>
-            <label><input type="radio" name="modo" value="itens"> Alguns itens</label>
-            <label><input type="radio" name="modo" value="valor"> Um valor avulso</label>
-        </fieldset>
-        <div data-modo="itens" hidden>
-            <table class="tabela"><thead><tr><th>Item</th><th class="n">Em aberto</th><th class="n">Pagar agora</th></tr></thead><tbody>
-            @foreach (var i in ativos.Where(i => i.QuantidadeAberta > 0))
-            {
-                <tr><td>@i.Produto</td><td class="n">@i.QuantidadeAberta.Qtd()</td><td class="n"><input name="pagar[@i.Id]" inputmode="decimal" value="0" aria-label="Quantidade de @i.Produto a pagar" data-preco="@i.PrecoUnitario.ToString(CultureInfo.InvariantCulture)" data-max="@i.QuantidadeAberta.ToString(CultureInfo.InvariantCulture)"></td></tr>
-            }
-            </tbody></table>
-        </div>
-        <div class="campo" data-modo="valor" hidden><label for="pg-valor">Valor</label><input id="pg-valor" name="valor" inputmode="decimal"></div>
-        <fieldset class="opcoes meios">
-            <legend>Forma de pagamento</legend>
-            @foreach (var m in Model.Meios)
-            {
-                <label><input type="radio" name="meioId" value="@m.Id" required data-dinheiro="@(m.Tipo == TipoMeioPagamento.DINHEIRO ? "sim" : null)" data-parcelas="@m.MaxParcelas"> @m.Descricao</label>
-            }
-        </fieldset>
-        <div class="campo" data-parcelas-campo hidden><label for="pg-parcelas">Parcelas</label><select id="pg-parcelas" name="parcelas"><option value="1">À vista</option></select></div>
-        <div class="campo" data-dinheiro-campo hidden><label for="pg-entregue">Valor entregue pelo cliente</label><input id="pg-entregue" name="entregue" inputmode="decimal"></div>
-        <p class="cobranca" aria-live="polite">Cobrar <strong data-cobrar>@Model.Venda.Saldo.Moeda()</strong><span data-troco></span></p>
-        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Confirmar recebimento</button></div>
-    </form>
-</dialog>
+<partial name="_Pagar" model="Model" />

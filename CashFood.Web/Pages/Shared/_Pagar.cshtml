@@ -1,0 +1,33 @@
+@model ComandaModel
+<dialog id="dlg-pagar" class="amplo" aria-labelledby="t-pagar" data-saldo="@Model.Venda.Saldo.ToString(CultureInfo.InvariantCulture)">
+    <form method="post" asp-page-handler="Pagar" data-pagamento>
+        <h2 id="t-pagar">Receber @Model.De</h2>
+        <input type="hidden" name="chave" value="@Guid.NewGuid()">
+        <fieldset class="opcoes">
+            <legend>O que será pago</legend>
+            <label><input type="radio" name="modo" value="total" checked> Tudo, @Model.Venda.Saldo.Moeda()</label>
+            <label><input type="radio" name="modo" value="itens"> Alguns itens</label>
+            <label><input type="radio" name="modo" value="valor"> Um valor avulso</label>
+        </fieldset>
+        <div data-modo="itens" hidden>
+            <table class="tabela"><thead><tr><th>Item</th><th class="n">Em aberto</th><th class="n">Pagar agora</th></tr></thead><tbody>
+            @foreach (var i in Model.Venda.Itens.Where(i => !i.Cancelado && i.QuantidadeAberta > 0))
+            {
+                <tr><td>@i.Produto</td><td class="n">@i.QuantidadeAberta.Qtd()</td><td class="n"><input name="pagar[@i.Id]" inputmode="decimal" value="0" aria-label="Quantidade de @i.Produto a pagar" data-preco="@i.PrecoUnitario.ToString(CultureInfo.InvariantCulture)" data-max="@i.QuantidadeAberta.ToString(CultureInfo.InvariantCulture)"></td></tr>
+            }
+            </tbody></table>
+        </div>
+        <div class="campo" data-modo="valor" hidden><label for="pg-valor">Valor</label><input id="pg-valor" name="valor" inputmode="decimal"></div>
+        <fieldset class="opcoes meios">
+            <legend>Forma de pagamento</legend>
+            @foreach (var m in Model.Meios)
+            {
+                <label><input type="radio" name="meioId" value="@m.Id" required data-dinheiro="@(m.Tipo == TipoMeioPagamento.DINHEIRO ? "sim" : null)" data-parcelas="@m.MaxParcelas"> @m.Descricao</label>
+            }
+        </fieldset>
+        <div class="campo" data-parcelas-campo hidden><label for="pg-parcelas">Parcelas</label><select id="pg-parcelas" name="parcelas"><option value="1">À vista</option></select></div>
+        <div class="campo" data-dinheiro-campo hidden><label for="pg-entregue">Valor entregue pelo cliente</label><input id="pg-entregue" name="entregue" inputmode="decimal"></div>
+        <p class="cobranca" aria-live="polite">Cobrar <strong data-cobrar>@Model.Venda.Saldo.Moeda()</strong><span data-troco></span></p>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Confirmar recebimento</button></div>
+    </form>
+</dialog>

@@ -1,0 +1,76 @@
+@page "{id:long}"
+@model PedidoEntregaModel
+@{
+    var e = Model.E; var v = Model.Venda;
+    var ativos = v.Itens.Count(i => !i.Cancelado); var aberta = v.Venda.Status == StatusVenda.ABERTA;
+    ViewData["Title"] = $"Pedido {Model.Id}";
+}
+<header class="cabecalho">
+    <div>
+        <p class="volta"><a href="/Entregas">Entregas</a></p>
+        <h1>Pedido @Model.Id, @e.Destinatario</h1>
+        <p><span class="situacao @e.Status.ToString().ToLowerInvariant()">@e.Status.Rotulo()</span> @(e.ConcluidaEm is { } fim ? $"Concluído às {fim.Hora()}, prometido para {e.PrometidaPara.Hora()}" : $"Prometido para {e.PrometidaPara.Hora()}, {e.PrometidaPara.Prazo()}")</p>
+    </div>
+    <div class="acoes">
+        @if (Model.Alteravel) { <a class="botao" href="/Entregas/Nova/@Model.Id">Alterar endereço</a> }
+        <a class="botao" href="/Salao/Conta/@Model.Id">Imprimir</a>
+        @if (Model.Alteravel) { <form method="post" asp-page-handler="Pronta"><input type="hidden" name="pronta" value="@(e.Status == StatusEntrega.PREPARO ? "true" : "false")"><button class="botao @(e.Status == StatusEntrega.PREPARO ? "principal" : "")" disabled="@(ativos == 0)">@(e.Status == StatusEntrega.PREPARO ? "Marcar como pronto" : "Voltar para a cozinha")</button></form> }
+    </div>
+</header>
+<div class="@(Model.Alteravel ? "venda" : "metades")">
+    <section class="bloco comanda" aria-labelledby="t-comanda">
+        <h2 id="t-comanda">Itens</h2>
+        @if (ativos == 0) { <p class="vazio">Nada lançado ainda. Escolha os produtos no cardápio.</p> }
+        else if (Model.Alteravel) { <partial name="_Itens" model="((ComandaModel)Model, false, false)" /> }
+        else { <ul class="itens">@foreach (var i in v.Itens.Where(i => !i.Cancelado)) { <li><div class="descricao"><strong>@i.Quantidade.Qtd() × @i.Produto</strong>@if (i.Escolhas is not null) { <span>@i.Escolhas</span> }@if (i.Observacao is not null) { <span>Obs.: @i.Observacao</span> }</div><span></span><span class="valor">@i.Subtotal.Moeda()</span></li> }</ul> }
+        <dl class="totais">
+            <div><dt>Taxa de entrega</dt><dd>@v.Venda.TaxaEntrega.Moeda()</dd></div>
+            <div><dt>Total</dt><dd>@v.Total.Moeda()</dd></div>
+            @foreach (var p in v.Pagamentos) { <div class="pago"><dt>Pago: @p.MeioPagamento</dt><dd>− @p.Valor.Moeda()</dd></div> }
+            <div class="saldo"><dt>@(aberta ? "Falta receber" : "Saldo")</dt><dd>@v.Saldo.Moeda()</dd></div>
+        </dl>
+        @if (aberta && v.Saldo > 0 && ativos > 0) { <button type="button" class="botao cheio" data-dialogo="dlg-pagar">Registrar pagamento</button> <p class="legenda">Se o cliente paga na porta, o valor entra no acerto com o entregador.</p> }
+    </section>
+    <div class="cardapio">
+        <section class="bloco">
+            <h2>Entrega</h2>
+            <dl class="totais textos">
+                <div><dt>Endereço</dt><dd>@e.Local@(e.Bairro is null ? "" : $", {e.Bairro}")</dd></div>
+                @if (e.Referencia is not null) { <div><dt>Referência</dt><dd>@e.Referencia</dd></div> }
+                <div><dt>Distância da loja</dt><dd>@e.DistanciaKm.Km()</dd></div>
+                <div><dt>Telefone</dt><dd><a href="tel:+55@(e.Telefone)">@Formatos.Telefone(e.Telefone)</a></dd></div>
+                <div><dt>Pagamento combinado</dt><dd>@(e.MeioPagamento ?? "A combinar")@(e.TrocoPara is null ? "" : $", troco para {e.TrocoPara.Moeda()}")</dd></div>
+                @if (e.Entregador is not null) { <div><dt>Entregador</dt><dd>@e.Entregador@(e.SaiuEm is { } s ? $", saiu às {s.Hora()}" : "")@(e.Tentativas > 1 ? $", {e.Tentativas}ª tentativa" : "")</dd></div> }
+                @if (e.Status is not (StatusEntrega.ENTREGUE or StatusEntrega.CANCELADA)) { <div><dt>Código que o cliente informa</dt><dd class="codigo">@Model.Entrega.Codigo</dd></div> }
+                @if (e.Status == StatusEntrega.ENTREGUE) { <div><dt>Confirmação</dt><dd>@(e.ComCodigo ? "Com o código do cliente" : "Sem código")</dd></div> }
+                @if (e.Motivo is not null) { <div><dt>Motivo</dt><dd>@e.Motivo</dd></div> }
+                @if (e.Avaliacao is not null) { <div><dt>Avaliação</dt><dd>@e.Avaliacao de 5@(e.Comentario is null ? "" : $": {e.Comentario}")</dd></div> }
+            </dl>
+            @if (e.Status is not (StatusEntrega.ENTREGUE or StatusEntrega.CANCELADA))
+            {
+                <div class="acoes"><a class="botao" href="@Model.WhatsApp" target="_blank" rel="noopener">Enviar link pelo WhatsApp</a><a class="botao" href="@Model.Link" target="_blank" rel="noopener">Ver como o cliente vê</a></div>
+            }
+            @if (e.Status == StatusEntrega.EM_ROTA)
+            {
+                <form method="post" asp-page-handler="Entregue" class="linha"><div class="campo"><label for="codigo">Código do cliente <span class="opcional">opcional</span></label><input id="codigo" name="codigo" inputmode="numeric" maxlength="4" autocomplete="off"></div><button class="botao principal">Confirmar entrega</button></form>
+                <form method="post" asp-page-handler="NaoEntregue" class="linha"><div class="campo"><label for="motivo-ne">Por que não entregou</label><input id="motivo-ne" name="motivo" maxlength="200" required></div><button class="botao">Não entregue</button></form>
+                <form method="post" asp-page-handler="DesfazerSaida"><button class="ligacao">Desfazer saída lançada por engano</button></form>
+            }
+            @if (e.Status == StatusEntrega.NAO_ENTREGUE) { <form method="post" asp-page-handler="Reenviar"><button class="botao principal">Sair de novo</button></form> }
+            @if (Model.Alteravel || e.Status == StatusEntrega.NAO_ENTREGUE) { <button type="button" class="ligacao perigo" data-dialogo="dlg-cancelar">Cancelar pedido</button> }
+        </section>
+        @if (Model.Alteravel) { <partial name="_Cardapio" model="Model" /> }
+    </div>
+</div>
+<partial name="_Pagar" model="Model" />
+<dialog id="dlg-cancelar" aria-labelledby="t-cancelar">
+    <form method="post" asp-page-handler="CancelarPedido">
+        <h2 id="t-cancelar">Cancelar o pedido @Model.Id</h2>
+        <div class="campo"><label for="motivo-c">Motivo</label><input id="motivo-c" name="motivo" maxlength="200" required></div>
+        <fieldset class="opcoes"><legend>E os itens?</legend>
+            <label><input type="radio" name="devolver" value="true" checked="@(e.Status == StatusEntrega.PREPARO)" required> Voltam ao estoque</label>
+            <label><input type="radio" name="devolver" value="false" checked="@(e.Status != StatusEntrega.PREPARO)"> Já foram feitos, contar como perda</label>
+        </fieldset>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Cancelar pedido</button></div>
+    </form>
+</dialog>

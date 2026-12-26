@@ -1,0 +1,33 @@
+@page
+@model RelatorioEntregasModel
+@{
+    ViewData["Title"] = "Entregas"; var r = Model.Dados?.Resumo;
+    void Tabela(string titulo, string coluna, IReadOnlyList<LinhaEntregas> linhas, bool turno)
+    {
+        <section><h2>@titulo</h2><div class="rolagem"><table class="tabela"><thead><tr><th>@coluna</th><th class="n">Entregues</th><th class="n">No prazo</th><th class="n">De primeira</th><th class="n">Tempo total</th>@if (turno) { <th class="n">Por hora</th><th class="n">Repasse</th> } else { <th class="n">Ticket</th><th class="n">Faturamento</th> }<th class="n">Nota</th></tr></thead>
+        <tbody>@foreach (var x in linhas) { <tr><td>@x.Nome</td><td class="n">@x.Entregues</td><td class="n">@x.PctNoPrazo.Pct()</td><td class="n">@x.PctDePrimeira.Pct()</td><td class="n">@x.MinutosTotal.Minutos()</td>@if (turno) { <td class="n">@(x.PorHora?.ToString("0.0", Formatos.Br) ?? "–")</td><td class="n">@x.Repasses.Moeda()</td> } else { <td class="n">@x.TicketMedio.Moeda()</td><td class="n">@x.Faturamento.Moeda()</td> }<td class="n">@(x.Nota?.ToString("0.0", Formatos.Br) ?? "–")</td></tr> }</tbody></table></div></section>
+    }
+}
+<header class="cabecalho"><h1>Entregas</h1></header>
+<partial name="_Periodo" model="Model" />
+@if (r is null) { }
+else if (r.Entregues + r.NaoEntregues + r.Canceladas == 0) { <p class="vazio">Nenhuma entrega concluída no período.</p> }
+else
+{
+    <section class="bloco indicadores" aria-label="Indicadores de entrega">
+        <div><h2>No prazo prometido</h2><p class="numero">@r.PctNoPrazo.Pct()</p><small>@r.NoPrazo de @r.Entregues entregas. @(r.PctNoPrazo >= 95 ? "Dentro da referência de 95%." : r.PctNoPrazo >= 90 ? "Perto da referência de 95%." : "A referência do setor é 95%; abaixo de 90%, investigue.")</small></div>
+        <div><h2>Do pedido à porta</h2><p class="valor-indicador">@r.MinutosTotal.Minutos()</p><small>@r.MinutosPreparo.Minutos() de preparo</small><small>@r.MinutosEspera.Minutos() esperando saída</small><small>@r.MinutosRota.Minutos() na rua</small></div>
+        <div><h2>De primeira</h2><p class="valor-indicador">@r.PctDePrimeira.Pct()</p><small>@r.NaoEntregues não @(r.NaoEntregues == 1 ? "entregue" : "entregues")</small><small>@r.Canceladas @(r.Canceladas == 1 ? "cancelada" : "canceladas")</small></div>
+        <div><h2>Custo por entrega</h2><p class="valor-indicador">@r.CustoPorEntrega.Moeda()</p><small>@r.Custo.Moeda() pagos, @r.Taxas.Moeda() cobrados em taxas</small></div>
+        <div><h2>Entregas por hora</h2><p class="valor-indicador">@(r.PorHora?.ToString("0.0", Formatos.Br) ?? "–")</p><small>por entregador em turno, em @r.HorasDeTurno.ToString("0.#", Formatos.Br) h</small></div>
+        <div><h2>Nota dos clientes</h2><p class="valor-indicador">@(r.Nota?.ToString("0.0", Formatos.Br) ?? "–")</p><small>@(r.Avaliacoes == 0 ? "sem avaliações" : $"{r.Avaliacoes} avaliações")</small></div>
+    </section>
+    <p class="resumo">@r.Faturamento.Moeda() em entregas, @r.Participacao.Pct() do faturamento da casa. Ticket de @r.TicketMedio.Moeda(). @r.PctComCodigo.Pct() confirmadas com o código do cliente.</p>
+    Tabela("Por entregador", "Entregador", Model.Dados!.Entregadores, true);
+    Tabela("Por distância", "Distância", Model.Dados.Distancias, false);
+    Tabela("Por bairro", "Bairro", Model.Dados.Bairros, false);
+    @if (Model.Dados.Motivos.Count > 0)
+    {
+        <section class="bloco contido"><h2>Por que não chegou</h2><dl class="totais">@foreach (var m in Model.Dados.Motivos) { <div><dt>@m.Motivo</dt><dd>@m.Quantidade</dd></div> }</dl></section>
+    }
+}

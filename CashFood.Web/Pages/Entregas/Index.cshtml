@@ -1,0 +1,82 @@
+@page
+@model EntregasModel
+@{
+    ViewData["Title"] = "Entregas";
+    var m = Model.Mapa;
+    var naLoja = Model.Com(StatusEntrega.PREPARO).Count + Model.Com(StatusEntrega.PRONTA).Count;
+
+    void Cartao(EntregaResumo e, bool escolher)
+    {
+        var atrasado = e.PrometidaPara < m.GeradoEm;
+        <li class="pedido @(atrasado ? "atrasado" : "")">
+            @if (escolher) { <input type="checkbox" name="pedidos" value="@e.VendaId" form="sair" aria-label="Levar o pedido @e.VendaId"> }
+            <div>
+                <a href="/Entregas/Pedido/@e.VendaId"><strong>@e.VendaId</strong> @e.Destinatario</a>
+                <span>@(e.Bairro ?? e.Local)@(e.DistanciaKm is null ? "" : $", {e.DistanciaKm.Km()}")</span>
+                @if (e.Entregador is not null && !escolher) { <span>Com @e.Entregador@(e.SaiuEm is { } s ? $", saiu {(s.HaQuanto() is "agora" ? "agora" : $"há {s.HaQuanto()}")}" : "")</span> }
+                @if (e.Motivo is not null && e.Status == StatusEntrega.NAO_ENTREGUE) { <span>@e.Motivo</span> }
+                @if (e.Itens == 0) { <span class="alerta">Sem itens lançados</span> }
+                else if (e.Latitude is null) { <span class="alerta">Sem posição no mapa</span> }
+            </div>
+            <div class="prazo"><strong class="@(atrasado ? "alerta" : "")">@e.PrometidaPara.Prazo()</strong><span>@e.PrometidaPara.Hora()</span></div>
+        </li>
+    }
+}
+@section Cabeca { <partial name="_CabecaMapa" /> }
+<header class="cabecalho">
+    <h1>Entregas</h1>
+    <a class="botao principal" href="/Entregas/Nova">Nova entrega</a>
+</header>
+@if (!Model.CaixaAberto) { <p class="aviso atencao">O caixa está fechado. <a href="/Caixa">Abra o caixa</a> para receber pedidos.</p> }
+@if (m.Loja.Ponto is null)
+{
+    <p class="aviso atencao">Falta dizer onde fica a loja. @if (Model.Gerencia) { <a href="/Entregas/Area">Marque a loja no mapa</a> <text>para ver a distância dos entregadores e calcular a taxa.</text> } else { <text>Peça à gerência para marcar a loja no mapa.</text> }</p>
+}
+<div class="ao-vivo">
+    <partial name="_Mapa" model="@(("entregas", "Mapa com a loja, os entregadores e os destinos"))" />
+    <section class="bloco" aria-labelledby="t-turno">
+        <h2 id="t-turno">Entregadores em turno</h2>
+        <div id="ao-vivo" data-atualizar="5">
+            <div hidden data-mapa-dados="@DadosMapa.Ao(m)"></div>
+            @if (m.Entregadores.Count == 0) { <p class="vazio">Ninguém em turno. O entregador inicia pelo celular, ou você inicia em <a href="/Entregas/Entregadores">Entregadores</a>.</p> }
+            <ul class="turno">
+                @foreach (var e in m.Entregadores)
+                {
+                    <li>
+                        <button type="button" id="entregador-@e.Id" data-focar="@e.Id" disabled="@(e.Ponto is null)"><strong>@e.Nome</strong><span class="situacao @(e.SemSinal ? "sem_sinal" : e.Situacao.ToString().ToLowerInvariant())">@(e.SemSinal ? "Sem sinal" : e.Situacao.Rotulo())</span>
+                            <span>@DadosMapa.Situacao(e)</span></button>
+                    </li>
+                }
+            </ul>
+            <p class="legenda">Atualizado às @m.GeradoEm.Local().ToString("HH:mm:ss", Formatos.Br). Distâncias em linha reta.</p>
+        </div>
+    </section>
+</div>
+<ul class="legenda-mapa" aria-label="Destinos no mapa">
+    <li><span class="alfinete destino preparo"></span>Na cozinha</li><li><span class="alfinete destino pronta"></span>Pronto</li><li><span class="alfinete destino em_rota"></span>Em rota</li><li><span class="alfinete destino atrasado"></span>Atrasado</li><li>Círculos: faixas de distância</li>
+</ul>
+
+<form method="post" asp-page-handler="Sair" id="sair" class="saida-entrega proprio" data-saida>
+    <span data-contagem>Marque os pedidos que vão sair</span>
+    <label for="quem">Entregador</label>
+    <select id="quem" name="entregadorId" required>
+        <option value="">Escolha</option>
+        @foreach (var e in m.Entregadores) { <option value="@e.Id">@e.Nome, @(e.EmRota > 0 ? $"{e.EmRota} em rota" : e.Situacao.Rotulo().ToLowerInvariant())</option> }
+    </select>
+    <button class="botao principal" disabled>Registrar saída</button>
+</form>
+
+<div id="pedidos" class="quadros" data-atualizar="15">
+    @foreach (var (status, titulo, vazio) in new[] { (StatusEntrega.PREPARO, "Na cozinha", "Nenhum pedido em preparo."), (StatusEntrega.PRONTA, "Prontos para sair", "Nenhum pedido esperando saída."), (StatusEntrega.EM_ROTA, "Em rota", "Nenhum pedido na rua.") })
+    {
+        var lista = Model.Com(status);
+        <section class="bloco"><h2>@titulo@(lista.Count > 0 ? $" ({lista.Count})" : "")</h2>
+            @if (lista.Count == 0) { <p class="vazio">@vazio</p> }
+            <ul>@foreach (var e in lista) { Cartao(e, status != StatusEntrega.EM_ROTA); }</ul>
+        </section>
+    }
+    @if (Model.Com(StatusEntrega.NAO_ENTREGUE) is { Count: > 0 } voltaram)
+    {
+        <section class="bloco"><h2>Não entregues, decidir (@voltaram.Count)</h2><ul>@foreach (var e in voltaram) { Cartao(e, false); }</ul></section>
+    }
+</div>

@@ -1,0 +1,24 @@
+@page
+@model PrivacidadeModel
+@{ Layout = "_Simples"; var a = Model.Aviso; ViewData["Title"] = $"Privacidade, {a.Loja}"; }
+<header><p>@a.Loja</p><h1>Como cuidamos dos seus dados</h1></header>
+<section class="bloco"><h2>Quem é responsável</h2>
+    <p>@a.RazaoSocial.TrimEnd('.')@(a.Cnpj is null ? "" : $", CNPJ {Formatos.MascararDocumento(a.Cnpj)}").
+    @if (a.TemContato) { <text>Para qualquer pedido sobre seus dados, fale com a loja: @(string.Join(" ou ", new[] { a.Email, a.Telefone }.Where(x => !string.IsNullOrWhiteSpace(x)))).</text> } else { <text>Para qualquer pedido sobre seus dados, procure a gerência na loja.</text> }</p>
+</section>
+<section class="bloco"><h2>Se você é cliente</h2><ul class="lista">
+    <li><strong>O que guardamos:</strong> nome, telefone, endereço e pedidos. CPF e e-mail, só se você informar.</li>
+    <li><strong>Para quê:</strong> preparar, entregar e cobrar o pedido, e agilizar o próximo. A base é o contrato com você e, nos registros de venda, a obrigação legal.</li>
+    <li><strong>Por quanto tempo:</strong> nome, telefone e endereço saem de cada entrega depois de @a.DiasDeEndereco dias. O cadastro fica enquanto você for cliente ou até pedir a eliminação.</li>
+    <li><strong>Quem recebe:</strong> o entregador vê nome, telefone, endereço e valor enquanto está com o pedido, e pode abrir o endereço no Google Maps. Se a loja mandar o link por WhatsApp, a mensagem passa pela Meta. O CEP, sem mais nada, é consultado na AwesomeAPI.</li>
+    <li><strong>Mapa:</strong> as ruas vêm do OpenStreetMap, que recebe o endereço de internet do seu aparelho e a região mostrada, sem nome nem pedido.</li>
+</ul></section>
+<section class="bloco" id="entregador"><h2>Se você é entregador</h2><ul class="lista">
+    <li><strong>O que guardamos:</strong> nome, telefone, veículo, turnos, entregas e acertos.</li>
+    <li><strong>Localização:</strong> registrada só durante o turno, para organizar as saídas e mostrar ao cliente que você está a caminho. Guardamos apenas a última posição e a apagamos quando o turno acaba. O trajeto não é gravado. A base é o legítimo interesse da loja em coordenar as entregas, e você pode se opor: sem a posição, as entregas continuam.</li>
+    <li><strong>Por quanto tempo:</strong> turnos e acertos ficam pelos prazos trabalhistas e fiscais.</li>
+</ul></section>
+<section class="bloco"><h2>Seus direitos</h2>
+    <p>Você pode pedir para saber o que temos, receber uma cópia, corrigir, eliminar o que não somos obrigados a guardar e se opor a um uso. É gratuito. Se não for atendido, pode reclamar à <a href="https://www.gov.br/anpd" rel="noopener">ANPD</a>.</p>
+    <p>Estas páginas não usam cookies de rastreamento nem de propaganda: só o necessário para manter a sessão aberta.</p>
+</section>

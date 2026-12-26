@@ -209,7 +209,9 @@ public sealed class IntegracoesTests(ApiFixture api)
     {
         var (conta, numero, meio) = await NovaContaAsync();
         var (_, _, outroMeio) = await NovaContaAsync();
-        Assert.Equal("conta_divergente", await Http.EnviarArquivoAsync(Post, "conciliacao/extratos", Ofx("77", null, (Hoje, 1, "X")), "contaId", $"{conta}").ErroAsync());
+        // Muda o último dígito: um número curto e fixo às vezes coincidia com o fim do sorteado.
+        var outra = $"{numero[..^1]}{(numero[^1] == '9' ? '0' : (char)(numero[^1] + 1))}";
+        Assert.Equal("conta_divergente", await Http.EnviarArquivoAsync(Post, "conciliacao/extratos", Ofx(outra, null, (Hoje, 1, "X")), "contaId", $"{conta}").ErroAsync());
         Assert.Equal("ofx_invalido", await Http.EnviarArquivoAsync(Post, "conciliacao/extratos", [1, 2], "contaId", $"{conta}").ErroAsync());
         var caixa = (await Http.ObterAsync<List<ContaCorrenteDto>>("contas-correntes")).First(c => c.ContaCaixa).Id;
         Assert.Equal("conta_caixa", await Http.EnviarArquivoAsync(Post, "conciliacao/extratos", Ofx("77", null, (Hoje, 1, "X")), "contaId", $"{caixa}").ErroAsync());

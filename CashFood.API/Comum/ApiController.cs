@@ -10,12 +10,19 @@ public static class Perfis
 {
     public const string Gerencia = "GERENTE,ADMINISTRADOR";
     public const string Administracao = "ADMINISTRADOR";
+    /// <summary>Quem trabalha na loja. O entregador fica de fora: só alcança as próprias entregas.</summary>
+    public const string Equipe = "ATENDENTE,GERENTE,ADMINISTRADOR";
+    public const string Entregador = "ENTREGADOR";
 }
 
-[ApiController, Authorize, Route("api/v1/[controller]"), Produces("application/json")]
+/// <summary>Base dos controllers da equipe. Todo endpoint novo nasce fechado para o entregador.</summary>
+[Authorize(Roles = Perfis.Equipe)]
+public abstract class ApiController(ISender mediator) : ControladorBase(mediator);
+
+[ApiController, Route("api/v1/[controller]"), Produces("application/json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
-public abstract class ApiController(ISender mediator) : ControllerBase
+public abstract class ControladorBase(ISender mediator) : ControllerBase
 {
     /// <summary>Executa a requisição e traduz o Resultado para HTTP.</summary>
     protected async Task<ActionResult<T>> Enviar<T>(IRequest<Resultado<T>> requisicao, CancellationToken ct)

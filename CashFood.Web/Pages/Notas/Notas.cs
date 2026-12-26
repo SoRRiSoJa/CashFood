@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CashFood.Web.Pages;
 
-public sealed class NotasModel(ApiCliente api) : PaginaBase(api)
+public sealed class NotasModel(ICashFoodApi api) : PaginaBase(api)
 {
     [BindProperty(SupportsGet = true)] public string? Busca { get; set; }
     [BindProperty(SupportsGet = true)] public DateOnly? De { get; set; }
@@ -19,23 +19,23 @@ public sealed class NotasModel(ApiCliente api) : PaginaBase(api)
 
     public async Task OnGetAsync(int pagina, CancellationToken ct)
     {
-        Lista = await Api.ObterAsync<Pagina<NotaResumo>>(Consulta.Montar("notas", ("busca", Busca), ("de", De), ("ate", Ate), ("pagina", Math.Max(pagina, 1))), ct);
-        Pendentes = await Api.ObterAsync<IReadOnlyList<ImportacaoResumo>>("notas/importacoes", ct);
+        Lista = await Api.NotasAsync(Busca, De, Ate, Math.Max(pagina, 1), ct);
+        Pendentes = await Api.ImportacoesAsync(ct);
     }
 
     public async Task<IActionResult> OnPostEnviarAsync(IFormFile? arquivo, CancellationToken ct)
     {
         if (arquivo is null || arquivo.Length == 0) { TempData["Erro"] = "Escolha o arquivo XML da NF-e."; return Redirect("/Notas"); }
-        var id = await Api.EnviarArquivoAsync<Guid>(HttpMethod.Post, "notas/importacoes", arquivo, null, ct);
+        var id = await Tentar(Api.ImportarXmlAsync(Arquivo(arquivo), ct));
         return id.Sucesso ? Redirect($"/Notas/Importar/{id.Valor}") : Concluir(id, "", "/Notas");
     }
 
     public async Task<IActionResult> OnPostDescartarAsync(Guid id, CancellationToken ct) =>
-        Concluir(await Api.ExcluirAsync($"notas/importacoes/{id}", ct), "Importação descartada. O XML pode ser enviado de novo.", "/Notas");
+        Concluir(await Tentar(Api.DescartarImportacaoAsync(id, ct)), "Importação descartada. O XML pode ser enviado de novo.", "/Notas");
 }
 
 /// <summary>Notas emitidas contra o CNPJ, recebidas da fila da SEFAZ.</summary>
-public sealed class SefazModel(ApiCliente api) : PaginaBase(api)
+public sealed class SefazModel(ICashFoodApi api) : PaginaBase(api)
 {
     [BindProperty(SupportsGet = true)] public string? Busca { get; set; }
     [BindProperty(SupportsGet = true)] public bool Todas { get; set; }
@@ -46,32 +46,32 @@ public sealed class SefazModel(ApiCliente api) : PaginaBase(api)
 
     public async Task OnGetAsync(int pagina, CancellationToken ct)
     {
-        Situacao = await Api.ObterAsync<SituacaoSefaz>("sefaz", ct);
+        Situacao = await Api.SefazAsync(ct);
         var chave = Documento.Normalizar(Busca) is { Length: 44 } c ? c : null;
         // Quem cola a chave quer aquela nota, mesmo que já tenha sido lançada ou cancelada.
-        Lista = await Api.ObterAsync<Pagina<NotaDestinada>>(Consulta.Montar("sefaz/notas", ("busca", chave ?? Busca), ("todas", Todas || chave is not null), ("pagina", Math.Max(pagina, 1))), ct);
+        Lista = await Api.NotasSefazAsync(chave ?? Busca, Todas || chave is not null, Math.Max(pagina, 1), ct);
         if (Lista.Itens.Count == 0) ChaveNova = chave;
     }
 
     public async Task<IActionResult> OnPostSincronizarAsync(CancellationToken ct)
     {
-        var r = await Api.CriarAsync<int>("sefaz/sincronizar", null, ct);
+        var r = await Tentar(Api.SincronizarSefazAsync(ct));
         return Concluir(r, r.Sucesso && r.Valor > 0 ? "Consulta feita. A lista foi atualizada." : "Consulta feita. Não há notas novas.", "/Notas/Sefaz");
     }
 
     public async Task<IActionResult> OnPostBaixarAsync(string? chave, bool ciencia, CancellationToken ct)
     {
         var volta = $"/Notas/Sefaz?busca={Uri.EscapeDataString(chave ?? "")}";
-        var r = await Api.CriarAsync<NotaBaixada>($"sefaz/notas/{Uri.EscapeDataString(chave ?? "")}/baixar{(ciencia ? "?ciencia=true" : "")}", null, ct);
+        var r = await Tentar(Api.BaixarNotaAsync(chave ?? "", ciencia, ct));
         if (r.Sucesso && r.Valor.ImportacaoId is { } id) return Redirect($"/Notas/Importar/{id}");
         return Concluir(r, ciencia ? "Ciência registrada. A SEFAZ ainda está liberando o XML: tente baixar de novo em alguns minutos." : "Nota localizada. Para receber o XML, registre a ciência da operação.", volta);
     }
 }
 
-public sealed class NotaModel(ApiCliente api) : PaginaBase(api)
+public sealed class NotaModel(ICashFoodApi api) : PaginaBase(api)
 {
     public NotaDto Dados { get; private set; } = null!;
-    public async Task OnGetAsync(long id, CancellationToken ct) => Dados = await Api.ObterAsync<NotaDto>($"notas/{id}", ct);
+    public async Task OnGetAsync(long id, CancellationToken ct) => Dados = await Api.NotaAsync(id, ct);
 }
 
 /// <summary>Item da NF-e na conferência: ligado a um produto existente ou a um novo.</summary>
@@ -93,7 +93,7 @@ public sealed class LinhaParcela
     public decimal Valor { get; set; }
 }
 
-public sealed class ImportarModel(ApiCliente api) : PaginaBase(api)
+public sealed class ImportarModel(ICashFoodApi api) : PaginaBase(api)
 {
     [BindProperty(SupportsGet = true)] public Guid Id { get; set; }
     [BindProperty] public DateOnly DataRecebimento { get; set; }
@@ -127,7 +127,7 @@ public sealed class ImportarModel(ApiCliente api) : PaginaBase(api)
         {
             var comando = new ConfirmarImportacao(Id, DataRecebimento, MeioPagamentoId, [.. Parcelas.Select(p => new ParcelaNota(p.Vencimento, p.Valor))], Observacao,
                 [.. Itens.Select(i => new VinculoItem(i.NumeroItem, i.ProdutoId, i.ProdutoId is null ? new NovoProduto(i.NovaDescricao, i.NovoTipo, i.NovaUnidade, i.NovoGrupo) : null, i.QtdeEmbalagem, i.QuantidadeRecebida))]);
-            var nota = await Api.CriarAsync<long>($"notas/importacoes/{Id}/confirmar", comando, ct);
+            var nota = await Tentar(Api.ConfirmarImportacaoAsync(Id, comando, ct));
             if (Aceitar(nota))
             {
                 Avisar("Nota lançada. Estoque, custo médio e contas a pagar foram atualizados.");
@@ -140,14 +140,14 @@ public sealed class ImportarModel(ApiCliente api) : PaginaBase(api)
 
     private async Task CarregarAsync(CancellationToken ct)
     {
-        Previa = await Api.ObterAsync<PreviaImportacao>($"notas/importacoes/{Id}", ct);
+        Previa = await Api.PreviaAsync(Id, ct);
         Produtos = await Api.TodosProdutosAsync([TipoProduto.INSUMO, TipoProduto.MERCADORIA], ct);
-        Grupos = Opcoes(await Api.ObterAsync<IReadOnlyList<GrupoDto>>("grupos", ct), g => g.Id, g => g.Descricao);
-        Meios = Opcoes((await Api.ObterAsync<IReadOnlyList<MeioPagamentoDto>>("meios-pagamento", ct)).Where(m => m.Ativo), m => m.Id, m => m.Descricao);
+        Grupos = Opcoes(await Api.GruposAsync(ct), g => g.Id, g => g.Descricao);
+        Meios = Opcoes((await Api.MeiosAsync(ct)).Where(m => m.Ativo), m => m.Id, m => m.Descricao);
     }
 }
 
-public sealed class NovaNotaModel(ApiCliente api) : PaginaBase(api)
+public sealed class NovaNotaModel(ICashFoodApi api) : PaginaBase(api)
 {
     public sealed class Formulario
     {
@@ -187,8 +187,8 @@ public sealed class NovaNotaModel(ApiCliente api) : PaginaBase(api)
             var d = Dados;
             // Sem quantidade recebida informada, vale a quantidade da nota.
             var itens = d.Itens.Select(i => i.QuantidadeRecebida == 0 ? i with { QuantidadeRecebida = i.QuantidadeCompra } : i).ToList();
-            var nota = await Api.CriarAsync<long>("notas", new ReceberNota(d.FornecedorId, d.NumeroNota ?? "", d.Serie ?? "", d.DataPedido, d.DataNota, d.DataRecebimento, d.BaseCalculoIcms, d.ValorIcms,
-                d.BaseIcmsSubst, d.Observacao, d.MeioPagamentoId, d.Vencimentos, itens, d.Chave), ct);
+            var nota = await Tentar(Api.ReceberNotaAsync(new ReceberNota(d.FornecedorId, d.NumeroNota ?? "", d.Serie ?? "", d.DataPedido, d.DataNota, d.DataRecebimento, d.BaseCalculoIcms, d.ValorIcms,
+                d.BaseIcmsSubst, d.Observacao, d.MeioPagamentoId, d.Vencimentos, itens, d.Chave), ct));
             if (Aceitar(nota)) { Avisar("Nota lançada."); return Redirect($"/Notas/Ver/{nota.Valor}"); }
         }
         await CarregarAsync(ct);
@@ -197,8 +197,8 @@ public sealed class NovaNotaModel(ApiCliente api) : PaginaBase(api)
 
     private async Task CarregarAsync(CancellationToken ct)
     {
-        Fornecedores = Opcoes((await Api.ObterAsync<Pagina<PessoaResumo>>("fornecedores?tamanho=200", ct)).Itens, f => f.Id, f => f.NomeFantasia ?? f.Nome);
+        Fornecedores = Opcoes((await Api.PessoasAsync("fornecedores", null, false, 1, 200, ct)).Itens, f => f.Id, f => f.NomeFantasia ?? f.Nome);
         Produtos = await Api.TodosProdutosAsync([TipoProduto.INSUMO, TipoProduto.MERCADORIA], ct);
-        Meios = Opcoes((await Api.ObterAsync<IReadOnlyList<MeioPagamentoDto>>("meios-pagamento", ct)).Where(m => m.Ativo), m => m.Id, m => m.Descricao);
+        Meios = Opcoes((await Api.MeiosAsync(ct)).Where(m => m.Ativo), m => m.Id, m => m.Descricao);
     }
 }

@@ -1,3 +1,12 @@
+acerto_entrega|id|bigint||NO
+acerto_entrega|entregador_id|bigint||NO
+acerto_entrega|caixa_id|bigint||NO
+acerto_entrega|recebido|numeric|14,2|NO
+acerto_entrega|repasse|numeric|14,2|NO
+acerto_entrega|adicional|numeric|14,2|NO
+acerto_entrega|titulo_id|bigint||YES
+acerto_entrega|usuario_id|bigint||NO
+acerto_entrega|criado_em|timestamp with time zone||NO
 banco|id|integer||NO
 banco|nome|character varying|120|NO
 caixa|id|bigint||NO
@@ -51,6 +60,57 @@ conta_corrente|banco_id|integer||YES
 conta_corrente|conta_caixa|boolean||NO
 conta_corrente|saldo_inicial|numeric|14,2|NO
 conta_corrente|ativo|boolean||NO
+entrega|venda_id|bigint||NO
+entrega|status|character varying|12|NO
+entrega|destinatario|character varying|150|NO
+entrega|telefone|character varying|11|NO
+entrega|cep|character varying|8|YES
+entrega|endereco|character varying|150|NO
+entrega|numero|character varying|10|YES
+entrega|complemento|character varying|80|YES
+entrega|bairro|character varying|80|YES
+entrega|cidade|character varying|80|YES
+entrega|uf|character varying|2|YES
+entrega|referencia|character varying|200|YES
+entrega|latitude|numeric|9,6|YES
+entrega|longitude|numeric|9,6|YES
+entrega|distancia_km|numeric|6,2|YES
+entrega|meio_pagamento_id|bigint||YES
+entrega|troco_para|numeric|14,2|YES
+entrega|prometida_para|timestamp with time zone||NO
+entrega|pronta_em|timestamp with time zone||YES
+entrega|saiu_em|timestamp with time zone||YES
+entrega|concluida_em|timestamp with time zone||YES
+entrega|entregador_id|bigint||YES
+entrega|repasse|numeric|14,2|NO
+entrega|tentativas|integer||NO
+entrega|codigo|character varying|4|NO
+entrega|com_codigo|boolean||NO
+entrega|motivo|character varying|200|YES
+entrega|avaliacao|smallint||YES
+entrega|comentario|character varying|300|YES
+entrega|token|uuid||NO
+entrega|acerto_id|bigint||YES
+entrega|anonimizada_em|timestamp with time zone||YES
+entregador|pessoa_id|bigint||NO
+entregador|usuario_id|bigint||NO
+entregador|veiculo|character varying|10|NO
+entregador|placa|character varying|8|YES
+entregador|valor_entrega|numeric|14,2|NO
+entregador|rastreador_hash|character varying|64|YES
+entregador|ativo|boolean||NO
+entregador|criado_em|timestamp with time zone||NO
+entregador|aviso_em|timestamp with time zone||YES
+entregador_posicao|turno_id|bigint||NO
+entregador_posicao|registrada_em|timestamp with time zone||NO
+entregador_posicao|latitude|numeric|9,6|NO
+entregador_posicao|longitude|numeric|9,6|NO
+entregador_posicao|precisao_m|integer||NO
+entregador_posicao|velocidade|integer||YES
+entregador_turno|id|bigint||NO
+entregador_turno|entregador_id|bigint||NO
+entregador_turno|inicio|timestamp with time zone||NO
+entregador_turno|fim|timestamp with time zone||YES
 estado|uf|character|2|NO
 estado|nome|character varying|60|NO
 extrato_importacao|id|bigint||NO
@@ -79,6 +139,9 @@ extrato_titulo|lancamento_id|bigint||NO
 extrato_titulo|origem|character varying|10|NO
 extrato_titulo|desconto_anterior|numeric|14,2|NO
 extrato_titulo|acrescimo_anterior|numeric|14,2|NO
+faixa_entrega|ate_km|numeric|5,1|NO
+faixa_entrega|taxa|numeric|14,2|NO
+faixa_entrega|minutos|integer||NO
 ficha_tecnica|id|bigint||NO
 ficha_tecnica|produto_id|bigint||NO
 ficha_tecnica|versao|integer||NO
@@ -230,6 +293,8 @@ parametros_sistema|cep|character varying|8|YES
 parametros_sistema|cidade_id|integer||YES
 parametros_sistema|logo|bytea||YES
 parametros_sistema|cmv_alvo|numeric|5,2|NO
+parametros_sistema|latitude|numeric|9,6|YES
+parametros_sistema|longitude|numeric|9,6|YES
 pessoa|id|bigint||NO
 pessoa|natureza|character|1|NO
 pessoa|nome|character varying|150|NO
@@ -248,6 +313,13 @@ pessoa|cidade_id|integer||YES
 pessoa|email|character varying|150|YES
 pessoa|criado_em|timestamp with time zone||NO
 pessoa|atualizado_em|timestamp with time zone||NO
+pessoa|anonimizada_em|timestamp with time zone||YES
+privacidade_registro|id|bigint||NO
+privacidade_registro|operacao|character varying|20|NO
+privacidade_registro|pessoa_id|bigint||YES
+privacidade_registro|usuario_id|bigint||YES
+privacidade_registro|quantidade|integer||NO
+privacidade_registro|criado_em|timestamp with time zone||NO
 producao|id|bigint||NO
 producao|ficha_id|bigint||NO
 producao|produto_id|bigint||NO
@@ -338,7 +410,7 @@ usuario|funcionario_id|bigint||YES
 usuario|ativo|boolean||NO
 usuario|criado_em|timestamp with time zone||NO
 venda|id|bigint||NO
-venda|mesa_id|bigint||NO
+venda|mesa_id|bigint||YES
 venda|caixa_id|bigint||NO
 venda|cliente_id|bigint||YES
 venda|usuario_id|bigint||NO
@@ -348,6 +420,8 @@ venda|valor_total|numeric|14,2|NO
 venda|aberta_em|timestamp with time zone||NO
 venda|conta_solicitada_em|timestamp with time zone||YES
 venda|fechada_em|timestamp with time zone||YES
+venda|canal|character varying|8|NO
+venda|taxa_entrega|numeric|14,2|NO
 venda_item|id|bigint||NO
 venda_item|venda_id|bigint||NO
 venda_item|produto_id|bigint||NO

@@ -68,5 +68,7 @@ public sealed class RelatoriosController(ISender m) : ApiController(m)
         Enviar(new RelatorioRanking(de, ate, ordem, limite), ct);
     [HttpGet("fluxo-caixa")] public Task<ActionResult<FluxoCaixa>> Fluxo(DateOnly de, DateOnly ate, long? contaCorrenteId, CancellationToken ct) => Enviar(new RelatorioFluxoCaixa(de, ate, contaCorrenteId), ct);
     [HttpGet("faturamento")] public Task<ActionResult<IReadOnlyList<FaturamentoDia>>> Faturamento(DateOnly de, DateOnly ate, CancellationToken ct) => Enviar(new RelatorioFaturamento(de, ate), ct);
+    /// <summary>RF_S11: prazo, tempo por etapa, produtividade e custo das entregas.</summary>
+    [HttpGet("entregas")] public Task<ActionResult<RelatorioEntregasDto>> Entregas(DateOnly de, DateOnly ate, CancellationToken ct) => Enviar(new RelatorioEntregas(de, ate), ct);
     [HttpGet("mapa-clientes")] public Task<ActionResult<IReadOnlyList<RegiaoClientes>>> Mapa(DateOnly de, DateOnly ate, CancellationToken ct) => Enviar(new RelatorioMapaClientes(de, ate), ct);
 }

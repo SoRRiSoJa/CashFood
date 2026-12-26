@@ -1,0 +1,28 @@
+@page
+@using CashFood.Application.Privacidade
+@model DadosPessoaisModel
+@{
+    var p = Model.Painel; ViewData["Title"] = "Privacidade";
+    string Nome(OperacaoPrivacidade o) => o switch { OperacaoPrivacidade.EXPORTACAO => "Dados entregues à pessoa", OperacaoPrivacidade.ELIMINACAO => "Dados eliminados a pedido", OperacaoPrivacidade.CLIENTES_INATIVOS => "Clientes sem compra eliminados", _ => "Endereços de entrega com prazo vencido" };
+}
+<header class="cabecalho"><div><h1>Privacidade</h1><p>Como a casa cuida dos dados de clientes, entregadores e funcionários (LGPD).</p></div><a class="botao" href="/Privacidade" target="_blank">Ver o aviso público</a></header>
+@if (!p.Aviso.TemContato) { <p class="aviso falha" role="alert">Falta o contato para pedidos sobre dados pessoais. O administrador informa e-mail ou telefone em Ajustes &gt; Estabelecimento; ele aparece no aviso público.</p> }
+<section class="bloco"><h2>Atender um pedido</h2>
+    <p>Quem pede para ver, corrigir ou eliminar os próprios dados tem esse direito. Abra o cadastro em <a href="/Pessoas/clientes">Clientes</a>: no fim da página estão <strong>Baixar os dados</strong> e <strong>Eliminar os dados</strong>. A busca aceita nome, CPF ou telefone.</p>
+    <p>De funcionários, fornecedores e entregadores, dá para baixar os dados. Eliminar depende dos prazos trabalhistas e fiscais.</p>
+</section>
+<section class="bloco"><h2>Prazos</h2><dl class="totais textos">
+    <div><dt>Posição do entregador</dt><dd>só a última, até o fim do turno</dd></div>
+    <div><dt>Nome, telefone e endereço nas entregas</dt><dd>@p.Aviso.DiasDeEndereco dias, depois são apagados sozinhos</dd></div>
+    <div><dt>Clientes sem compra há mais de 2 anos</dt><dd>@p.ClientesInativos</dd></div>
+</dl>
+    @if (p.ClientesInativos > 0) { <form method="post" asp-page-handler="Inativos"><button class="botao perigo" data-confirmar="Eliminar os dados pessoais de @p.ClientesInativos cliente(s) sem compra há mais de 2 anos? Não dá para desfazer.">Eliminar esses dados</button></form> }
+</section>
+<h2>O que já foi feito</h2>
+@if (p.Registros.Count == 0) { <p class="vazio">Nenhum pedido registrado.</p> }
+else
+{
+    <div class="rolagem"><table class="tabela"><thead><tr><th>Quando</th><th>O quê</th><th>Cadastro</th><th class="num">Quantidade</th><th>Quem</th></tr></thead><tbody>
+    @foreach (var r in p.Registros) { <tr><td>@r.CriadoEm.DataHora()</td><td>@Nome(r.Operacao)</td><td>@(r.PessoaId?.ToString() ?? "–")</td><td class="num">@r.Quantidade</td><td>@(r.Usuario ?? "Sistema")</td></tr> }
+    </tbody></table></div>
+}

@@ -1,0 +1,36 @@
+@page
+@model AreaEntregaModel
+@{
+    ViewData["Title"] = "Área e taxas de entrega";
+    async Task Linha(string i, decimal? km, decimal? taxa, int? minutos)
+    {
+        <tr data-linha>
+            <td><input type="hidden" name="Faixas.Index" value="@i"><input name="Faixas[@i].AteKm" value="@km?.ToString("0.##", Formatos.Br)" inputmode="decimal" aria-label="Até quantos quilômetros" required data-km></td>
+            <td><input name="Faixas[@i].Taxa" value="@taxa?.ToString("0.00", Formatos.Br)" inputmode="decimal" aria-label="Taxa" required></td>
+            <td><input type="number" min="5" max="600" name="Faixas[@i].Minutos" value="@minutos" aria-label="Prazo em minutos" required></td>
+            <td><button type="button" class="ligacao perigo" data-remover aria-label="Remover faixa">Remover</button></td>
+        </tr>
+        await Task.CompletedTask;
+    }
+}
+@section Cabeca { <partial name="_CabecaMapa" /> }
+<header class="cabecalho"><div><h1>Área e taxas de entrega</h1><p>A taxa cobrada e o prazo prometido saem da distância em linha reta entre a loja e o cliente.</p></div></header>
+<form method="post" class="entrega-dados proprio" data-area="@Model.Cep">
+    <div class="bloco" data-editor>
+        <partial name="_Erros" />
+        <h2>Faixas de distância</h2>
+        <div class="rolagem"><table class="tabela edicao"><thead><tr><th>Até (km)</th><th>Taxa (R$)</th><th>Prazo (min)</th><th><span class="so-leitor">Ação</span></th></tr></thead>
+            <tbody data-linhas>@for (var n = 0; n < Model.Faixas.Count; n++) { var f = Model.Faixas[n]; await Linha(n.ToString(), f.AteKm, f.Taxa, f.Minutos); }</tbody></table></div>
+        <template data-modelo>@{ await Linha("__i__", null, null, null); }</template>
+        <p class="legenda">Endereço além da última faixa só é aceito com a taxa digitada no pedido. O caminho pelas ruas costuma ser de 20% a 40% maior que a linha reta.</p>
+        <div class="acoes"><button type="button" class="botao" data-adicionar>Adicionar faixa</button><button class="botao principal">Salvar</button></div>
+    </div>
+    <div class="bloco">
+        <h2>Onde fica a loja</h2>
+        <p>@(Model.Latitude is null ? "Toque no mapa para marcar a loja." : "Arraste o alfinete se a posição estiver errada.")</p>
+        <input type="hidden" asp-for="Latitude" data-lat><input type="hidden" asp-for="Longitude" data-lon>
+        <partial name="_Mapa" model="@(("loja", "Mapa para marcar a loja"))" />
+        <button type="button" class="ligacao" data-aqui>Usar a posição deste aparelho</button>
+        <p class="legenda" data-cotacao role="status"></p>
+    </div>
+</form>

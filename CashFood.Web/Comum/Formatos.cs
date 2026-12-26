@@ -2,6 +2,7 @@ using System.Globalization;
 using CashFood.Application.Relatorios;
 using CashFood.Application.Vendas;
 using CashFood.Domain.Comum;
+using CashFood.Domain.Entregas;
 
 namespace CashFood.Web.Comum;
 
@@ -24,6 +25,15 @@ public static class Formatos
     public static string Hora(this DateTime utc) => utc.Local().ToString("HH:mm", Br);
     public static DateOnly Hoje => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Fuso));
 
+    public static string Km(this decimal? v) => v is null ? "–" : $"{v.Value.ToString("0.0", Br)} km";
+    public static string Minutos(this decimal? v) => v is null ? "–" : v < 60 ? $"{v:0}\u00a0min" : $"{(int)v / 60}h{(int)v % 60:00}";
+    /// <summary>Quanto falta para o horário prometido, ou quanto já passou.</summary>
+    public static string Prazo(this DateTime prometida) => (int)Math.Round((prometida.ToUniversalTime() - DateTime.UtcNow).TotalMinutes) switch
+    {
+        0 => "vence agora", > 0 and var m => $"faltam {((decimal?)m).Minutos()}", var m => $"atrasado {((decimal?)-m).Minutos()}"
+    };
+    public static string Telefone(string? t) => t?.Length switch { 11 => $"({t[..2]}) {t[2..7]}-{t[7..]}", 10 => $"({t[..2]}) {t[2..6]}-{t[6..]}", _ => t ?? "" };
+
     public static string HaQuanto(this DateTime utc)
     {
         var t = DateTime.UtcNow - utc.ToUniversalTime();
@@ -42,13 +52,17 @@ public static class Formatos
         TipoProduto.INSUMO => "Insumo", TipoProduto.MERCADORIA => "Mercadoria", TipoProduto.PRE_PREPARO => "Pré-preparo",
         TipoProduto.FICHA_TECNICA => "Ficha técnica", TipoProduto.COMBO => "Combo",
         UnidadeMedida.KG => "kg", UnidadeMedida.G => "g", UnidadeMedida.MG => "mg", UnidadeMedida.L => "L", UnidadeMedida.ML => "ml", UnidadeMedida.CM => "cm", UnidadeMedida.UN => "un",
-        NivelAcesso.ADMINISTRADOR => "Administrador", NivelAcesso.GERENTE => "Gerente", NivelAcesso.ATENDENTE => "Atendente",
+        NivelAcesso.ADMINISTRADOR => "Administrador", NivelAcesso.GERENTE => "Gerente", NivelAcesso.ATENDENTE => "Atendente", NivelAcesso.ENTREGADOR => "Entregador",
         TipoMeioPagamento.DINHEIRO => "Dinheiro", TipoMeioPagamento.PIX => "Pix ou transferência", TipoMeioPagamento.CARTAO_DEBITO => "Cartão de débito",
         TipoMeioPagamento.CARTAO_CREDITO => "Cartão de crédito", TipoMeioPagamento.CHEQUE => "Cheque",
         SituacaoTributaria.NAO_INCIDENTE => "Não incidente", SituacaoTributaria.SERVICO => "Serviço", SituacaoTributaria.SUBSTITUICAO_TRIBUTARIA => "Substituição tributária",
         SituacaoTributaria.ISENTO => "Isento", SituacaoTributaria.TRIBUTADO => "Tributado",
         Sexo.FEMININO => "Feminino", Sexo.MASCULINO => "Masculino",
         StatusTitulo.ABERTO => "Em aberto", StatusTitulo.QUITADO => "Quitado", StatusTitulo.CANCELADO => "Cancelado",
+        StatusEntrega.PREPARO => "Na cozinha", StatusEntrega.PRONTA => "Pronto", StatusEntrega.EM_ROTA => "Em rota", StatusEntrega.ENTREGUE => "Entregue",
+        StatusEntrega.NAO_ENTREGUE => "Não entregue", StatusEntrega.CANCELADA => "Cancelado",
+        Veiculo.MOTO => "Moto", Veiculo.BICICLETA => "Bicicleta", Veiculo.CARRO => "Carro", Veiculo.A_PE => "A pé",
+        SituacaoEntregador.DISPONIVEL => "Na loja", SituacaoEntregador.EM_ENTREGA => "Em entrega", SituacaoEntregador.VOLTANDO => "Voltando",
         TipoMovimentoCaixa.SANGRIA => "Sangria", TipoMovimentoCaixa.SUPRIMENTO => "Suprimento",
         TipoMovimentoEstoque.ENTRADA => "Entrada", TipoMovimentoEstoque.SAIDA => "Saída",
         OrigemMovimento.COMPRA => "Compra", OrigemMovimento.PRODUCAO => "Produção", OrigemMovimento.VENDA => "Venda", OrigemMovimento.ESTORNO => "Estorno", OrigemMovimento.AJUSTE => "Ajuste",

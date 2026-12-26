@@ -1,0 +1,75 @@
+@page
+@model EntregadorModel
+@{
+    Layout = "_Simples"; var p = Model.Painel; ViewData["Title"] = "Minhas entregas"; var emTurno = p.TurnoInicio is not null;
+    string Rota(EntregaResumo e) => "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + (e.Latitude is { } a && e.Longitude is { } o
+        ? FormattableString.Invariant($"{a},{o}") : Uri.EscapeDataString($"{e.Local}, {e.Bairro}"));
+}
+@section Cabeca { <script src="~/js/entregador.js" asp-append-version="true" defer></script> }
+<header class="cabecalho">
+    <div><p>@p.Loja</p><h1>@p.Nome.Split(' ')[0]</h1></div>
+    <form method="post" action="/Entrar?handler=Sair">@Html.AntiForgeryToken()<button class="ligacao">Sair</button></form>
+</header>
+<p class="aviso" data-gps role="status" hidden></p>
+<div id="entregador" class="painel" data-atualizar="15">
+    <span hidden data-turno="@(emTurno && p.AvisoLido ? "aberto" : "fechado")"></span>
+    @if (!p.AvisoLido)
+    {
+        <section class="bloco">
+            <h2>Antes de começar: sua localização</h2>
+            <ul class="lista">
+                <li><strong>Para quê:</strong> a loja organiza as saídas e o cliente vê você a caminho.</li>
+                <li><strong>Quando:</strong> só entre iniciar e encerrar o turno. Fora dele, nada é registrado; se usar o OwnTracks, pause o aplicativo ao sair.</li>
+                <li><strong>O que fica guardado:</strong> só a última posição, apagada quando o turno acaba. O trajeto não é gravado.</li>
+                <li><strong>Quem vê:</strong> a equipe da loja e, com o pedido em rota, o cliente daquele pedido, com seu primeiro nome.</li>
+                <li><strong>Se não quiser:</strong> negue a permissão no navegador. As entregas continuam funcionando sem a posição.</li>
+            </ul>
+            <form method="post" asp-page-handler="Aviso"><button class="botao principal cheio">Li e entendi</button></form>
+        </section>
+    }
+    else if (!emTurno)
+    {
+        <section class="bloco">
+            <h2>Você está fora do turno</h2>
+            <p>Ao iniciar, a loja passa a ver sua posição no mapa e o cliente vê você a caminho. Ao encerrar, o envio para. A última posição é apagada na hora.</p>
+            <form method="post" asp-page-handler="Iniciar"><button class="botao principal cheio">Iniciar turno</button></form>
+        </section>
+    }
+    else
+    {
+        <p class="resumo">@p.EntreguesNoTurno @(p.EntreguesNoTurno == 1 ? "entrega" : "entregas") desde @p.TurnoInicio!.Value.Hora(), @p.RepasseNoTurno.Moeda() a receber</p>
+        @if (p.Entregas.Count == 0) { <p class="bloco vazio">Nenhum pedido com você. Quando a loja registrar a saída, ele aparece aqui.</p> }
+        @foreach (var e in p.Entregas)
+        {
+            <section class="bloco">
+                <div class="cabecalho"><h2>Pedido @e.VendaId, @e.Destinatario</h2><strong class="@(e.PrometidaPara < DateTime.UtcNow ? "alerta" : "")">@e.PrometidaPara.Hora(), @e.PrometidaPara.Prazo()</strong></div>
+                <p>@e.Local@(e.Bairro is null ? "" : $", {e.Bairro}")@if (e.Referencia is not null) { <small>@e.Referencia</small> }</p>
+                @if (e.Saldo > 0) { <p class="cobranca">Cobrar <strong>@e.Saldo.Moeda()</strong><span> @(e.MeioPagamento is null ? "" : $"em {e.MeioPagamento}")@(e.TrocoPara > e.Saldo ? $", troco de {(e.TrocoPara - e.Saldo).Moeda()}" : "")</span></p> }
+                else { <p><strong>Já está pago</strong></p> }
+                <div class="acoes dupla"><a class="botao" href="@Rota(e)" target="_blank" rel="noopener">Abrir rota</a><a class="botao" href="tel:+55@(e.Telefone)">Ligar</a></div>
+                <form method="post" asp-page-handler="Entregue" class="linha"><input type="hidden" name="id" value="@e.VendaId"><div class="campo"><label for="codigo-@e.VendaId">Código do cliente</label><input id="codigo-@e.VendaId" name="codigo" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+                    <button class="botao principal" data-entregar>Entreguei</button></form>
+                <details class="dobravel"><summary class="ligacao">Não consegui entregar</summary>
+                    <form method="post" asp-page-handler="NaoEntregue" class="opcoes"><input type="hidden" name="id" value="@e.VendaId">@foreach (var motivo in new[] { "Ninguém atendeu", "Endereço não encontrado", "Cliente recusou" }) { <button class="botao" name="motivo" value="@motivo">@motivo</button> }</form></details>
+            </section>
+        }
+        <section class="bloco">
+            <h2>Localização</h2>
+            <p>Com esta tela aberta, sua posição vai sozinha para a loja. O navegador para de enviar quando a tela bloqueia ou você abre outro aplicativo.</p>
+            @if (Model.Aplicativo is { } app)
+            {
+                <p>Instale o <strong>OwnTracks</strong> pela loja de aplicativos, permita a localização o tempo todo e toque em Configurar. Esta senha aparece só agora.</p>
+                <a class="botao principal" href="@app.Link">Configurar OwnTracks</a>
+                <dl class="totais chave"><div><dt>Endereço</dt><dd>@app.Endereco</dd></div><div><dt>Usuário</dt><dd>@app.Usuario</dd></div><div><dt>Senha</dt><dd>@app.Chave</dd></div></dl>
+            }
+            else
+            {
+                <p>Para enviar também com a tela bloqueada, use o aplicativo gratuito OwnTracks. @(p.Rastreador ? "Já há um aplicativo liberado; liberar outro desativa o anterior." : "")</p>
+                <form method="post" asp-page-handler="Rastreador"><button class="botao" data-confirmar="@(p.Rastreador ? "O aplicativo configurado antes vai parar de funcionar. Continuar?" : null)">@(p.Rastreador ? "Configurar de novo" : "Usar o OwnTracks")</button></form>
+            }
+        </section>
+        <form method="post" asp-page-handler="Encerrar"><button class="botao cheio" disabled="@(p.Entregas.Count > 0)">Encerrar turno</button></form>
+        @if (p.Entregas.Count > 0) { <p class="legenda">Conclua os pedidos em rota para encerrar o turno.</p> }
+    }
+</div>
+<p class="legenda"><a href="/Privacidade#entregador">Como a loja cuida dos seus dados</a></p>

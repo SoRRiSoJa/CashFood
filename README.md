@@ -11,6 +11,7 @@ Sistema de gestão para restaurantes e lanchonetes. Controla as mesas, a cozinha
 | No dia a dia | Como o CashFood ajuda |
 |---|---|
 | "Quem está em qual mesa, e quanto deve?" | O mapa do salão mostra mesas livres, ocupadas e com a conta pedida, com valor e tempo |
+| "Onde está o motoboy, e o pedido atrasou?" | O mapa mostra a loja, os entregadores e os destinos em tempo real. O cliente acompanha por um link |
 | "Quanto custa este prato?" | A ficha técnica soma os ingredientes, mostra a margem e sugere o preço de venda |
 | "Acabou o queijo e ninguém avisou" | Cada venda desconta os ingredientes do estoque. O que fica abaixo do mínimo aparece em vermelho |
 | "Digitar a nota do fornecedor demora" | Você envia o XML da NF-e e o sistema lança estoque, custos e contas a pagar |
@@ -29,6 +30,10 @@ Sistema de gestão para restaurantes e lanchonetes. Controla as mesas, a cozinha
 | Ficha técnica | Conferência da NF-e |
 |---|---|
 | ![Ficha técnica com custo e margem](docs/imagens/ficha-tecnica.png) | ![Itens da nota ligados aos produtos](docs/imagens/nfe.png) |
+
+| Entregas no mapa | Celular do entregador |
+|---|---|
+| ![Mapa com a loja, os entregadores e os destinos](docs/imagens/entregas.png) | ![Pedidos, rota e código do cliente no celular](docs/imagens/entregador.png) |
 
 | Notas na SEFAZ | Conciliação bancária |
 |---|---|
@@ -145,17 +150,18 @@ O [guia de uso](docs/guia-de-uso.md) explica o resto: pré-preparos, combos, NF-
 
 | Menu | O que tem |
 |---|---|
-| **Hoje** | Painel de indicadores: vendas, salão, caixa, clientes, cozinha, estoque e financeiro, no dia, em 7 dias ou em 4 semanas |
+| **Hoje** | Painel de indicadores: vendas, salão, caixa, clientes, cozinha, estoque, financeiro e entregas, no dia, em 7 dias ou em 4 semanas |
 | **Salão** | Mesas, comandas e pagamentos |
+| **Entregas** | Mapa ao vivo, pedidos, entregadores, acerto, área e taxas |
 | **Caixa** | Abrir e fechar o turno, sangria e suprimento |
 | **Clientes** | Cadastro de clientes |
 | **Cozinha** | Fichas técnicas, produção de pré-preparos e combos |
 | **Estoque** | Produtos, saldos, movimentos, notas de entrada e fornecedores |
 | **Financeiro** | Contas a pagar, a receber e conciliação com o extrato do banco |
-| **Relatórios** | Faturamento, produtos, fluxo de caixa e clientes por bairro |
+| **Relatórios** | Faturamento, produtos, entregas, fluxo de caixa e clientes por bairro |
 | **Ajustes** | Dados do estabelecimento, certificado digital, usuários, mesas, grupos, formas de pagamento, contas e funcionários |
 
-Cada pessoa vê só o que precisa: o **atendente** acessa Salão, Caixa e Clientes; o **gerente**, tudo menos usuários, certificado digital e dados do estabelecimento; o **administrador**, tudo.
+Cada pessoa vê só o que precisa: o **atendente** acessa Salão, Entregas, Caixa e Clientes; o **gerente**, tudo menos usuários, certificado digital e dados do estabelecimento; o **administrador**, tudo. O **entregador** entra pelo celular e vê só os próprios pedidos.
 
 ## Comandos do dia a dia
 
@@ -195,20 +201,22 @@ Não resolveu? [Abra uma issue](https://github.com/SoRRiSoJa/CashFood/issues) co
 ## Antes de usar de verdade
 
 - O CashFood **não emite cupom fiscal** (NFC-e/SAT). A conta impressa serve só para conferência.
-- Não integra maquininha de cartão (TEF) nem entregas.
+- Não integra maquininha de cartão (TEF) nem recebe pedidos do iFood e de outros aplicativos.
+- Para ver os entregadores na rua, o sistema precisa de um endereço na internet com HTTPS. Veja [Entregas na internet](docs/instalacao.md#entregas-na-internet). As entregas foram testadas com GPS simulado, ainda não com celulares na rua.
 - Na NF-e, confere a estrutura, a chave e o protocolo, mas não valida a assinatura digital do fornecedor.
 - A busca na SEFAZ exige certificado digital A1 e foi testada com uma SEFAZ simulada, não com um certificado real. A SEFAZ não localiza notas pelo número: a busca por número vale para as notas que o CashFood já recebeu dela.
 - A conciliação lê arquivos OFX que você baixa do banco. Não há conexão direta com o banco.
+- O sistema guarda dados pessoais de clientes, entregadores e funcionários. Preencha o contato em **Ajustes > Estabelecimento** e leia [LGPD: o que cabe à casa](docs/lgpd.md).
 - Para acessar de fora da rede local, coloque HTTPS na frente do sistema. Veja a [instalação detalhada](docs/instalacao.md).
 
 ## Para desenvolvedores
 
-Reescrita em .NET 11 do antigo [FxCashFood](https://github.com/SoRRiSoJa/FxCashFood), em JavaFX. Usa ASP.NET Core (API e Razor Pages), PostgreSQL 19, Dapper, MediatR, FluentValidation, Serilog, Swagger, xUnit, Bogus e Testcontainers.
+Reescrita em .NET 11 do antigo [FxCashFood](https://github.com/SoRRiSoJa/FxCashFood), em JavaFX. Usa ASP.NET Core (API e Razor Pages), PostgreSQL 19, Dapper, MediatR, FluentValidation, Refit, Serilog, Swagger, xUnit, Bogus e Testcontainers.
 
 ```
 CashFood.Domain          regras e cálculos, sem dependências
 CashFood.Application     casos de uso (CQRS), validação, contratos
-CashFood.Infrastructure  Dapper, migrations, NF-e, SEFAZ, OFX, outbox
+CashFood.Infrastructure  Dapper, migrations, NF-e, SEFAZ, OFX, CEP, outbox
 CashFood.API             REST, autenticação, Swagger
 CashFood.Web             telas; só fala com a API
 CashFood.Tests           testes unitários e de integração
@@ -218,9 +226,9 @@ Sql                      migrations e seeds em SQL puro
 - Swagger: http://localhost:5180/swagger
 - Testes: `dotnet test` (precisa do SDK do .NET 11 e do Docker)
 - [Arquitetura](docs/arquitetura.md) · [Modelo de dados](docs/modelo-de-dados.md) · [Requisitos da ERS](docs/rastreabilidade.md) · [Rodar sem Docker](docs/instalacao.md#desenvolvimento-sem-docker-para-a-aplicação)
-- Especificação de requisitos: [ERS 2.2, versão atual (PDF)](docs/ers/ERS-CashFood-2.2.pdf) · [ERS original de 2017 (PDF)](docs/ers/ERS-CashFood-1.0-original-2017.pdf)
+- Especificação de requisitos: [ERS 2.3, versão atual (PDF)](docs/ers/ERS-CashFood-2.3.pdf) · [ERS original de 2017 (PDF)](docs/ers/ERS-CashFood-1.0-original-2017.pdf)
 - [Fonte da ERS](docs/ers/fonte/README.md): como editar e gerar o PDF
 
 **Branches:** o desenvolvimento acontece em `test`, `prd` recebe apenas pull requests vindos dela e `main` tem só a estrutura de pastas.
 
-**Licenças de terceiros:** o MediatR está fixado na 12.5.0, última versão sob Apache 2.0. A fonte Public Sans usa a SIL Open Font License (`CashFood.Web/wwwroot/fontes/OFL.txt`) e os ícones do Lucide, a ISC (`CashFood.Web/wwwroot/icones-LICENSE.txt`).
+**Licenças de terceiros:** o MediatR está fixado na 12.5.0, última versão sob Apache 2.0. A fonte Public Sans usa a SIL Open Font License (`CashFood.Web/wwwroot/fontes/OFL.txt`) o mapa usa Leaflet (BSD de 2 cláusulas, `CashFood.Web/wwwroot/leaflet/LICENSE`) com dados do OpenStreetMap (ODbL), e os ícones do Lucide, a ISC (`CashFood.Web/wwwroot/icones-LICENSE.txt`).

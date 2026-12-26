@@ -1,0 +1,3 @@
+@model (string Tipo, string Rotulo)
+@inject MapaOpcoes Opcoes
+<div class="mapa-ruas" data-mapa="@Model.Tipo" role="region" aria-label="@Model.Rotulo" data-url="@Opcoes.Url" data-credito="@Opcoes.Credito" data-credito-url="@Opcoes.CreditoUrl" data-corrigir="@Opcoes.CorrigirUrl"></div>

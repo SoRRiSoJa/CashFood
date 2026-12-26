@@ -1,0 +1,25 @@
+@model (ComandaModel Comanda, bool Transferir, bool TemDestino)
+<ul class="itens">
+    @foreach (var i in Model.Comanda.Venda.Itens.Where(i => !i.Cancelado))
+    {
+        <li>
+            <div class="descricao">
+                <strong>@i.Produto</strong>
+                @if (i.Escolhas is not null) { <span>@i.Escolhas</span> }
+                @if (i.Observacao is not null) { <span>Obs.: @i.Observacao</span> }
+                <span>@i.PrecoUnitario.Moeda() cada@(i.QuantidadePaga > 0 ? $", {i.QuantidadePaga.Qtd()} já paga(s)" : "")</span>
+            </div>
+            <form method="post" asp-page-handler="Quantidade" class="passo">
+                <input type="hidden" name="itemId" value="@i.Id">
+                <button name="quantidade" value="@((i.Quantidade - 1).ToString("0.####", Formatos.Br))" aria-label="Diminuir @i.Produto" @(i.Quantidade <= 1 ? "data-confirmar=\"Cancelar este item?\"" : "")>−</button>
+                <output>@i.Quantidade.Qtd()</output>
+                <button name="quantidade" value="@((i.Quantidade + 1).ToString("0.####", Formatos.Br))" aria-label="Aumentar @i.Produto">+</button>
+            </form>
+            <span class="valor">@i.Subtotal.Moeda()</span>
+            <div class="mais">
+                @if (Model.Transferir) {<button type="button" class="ligacao" data-transferir="@i.Id" data-produto="@i.Produto" data-quantidade="@i.QuantidadeAberta.ToString("0.####", Formatos.Br)" disabled="@(!Model.TemDestino)">Transferir</button> }
+                <form method="post" asp-page-handler="Cancelar"><input type="hidden" name="itemId" value="@i.Id"><button class="ligacao perigo" data-confirmar="Cancelar @i.Quantidade.Qtd() × @i.Produto? O estoque será devolvido.">Cancelar</button></form>
+            </div>
+        </li>
+    }
+</ul>

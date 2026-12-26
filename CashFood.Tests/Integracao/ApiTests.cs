@@ -290,7 +290,8 @@ public sealed class ApiTests(ApiFixture api)
         var dias = await Http.ObterAsync<List<FaturamentoDia>>($"relatorios/faturamento?de={de}&ate={ate}");
         var ranking = await Http.ObterAsync<List<RankingProduto>>($"relatorios/ranking?de={de}&ate={ate}&ordem=FATURAMENTO&limite=200");
         Assert.True(dias.Sum(d => d.Faturamento) > 0);
-        Assert.Equal(dias.Sum(d => d.Faturamento), ranking.Sum(r => r.Faturamento));
+        // A taxa de entrega é faturamento, mas não é produto.
+        Assert.Equal(dias.Sum(d => d.Faturamento - d.TaxasEntrega), ranking.Sum(r => r.Faturamento));
         Assert.NotEmpty(await Http.ObterAsync<List<RegiaoClientes>>($"relatorios/mapa-clientes?de={de}&ate={ate}"));
         Assert.NotEmpty((await Http.ObterAsync<FluxoCaixa>($"relatorios/fluxo-caixa?de={de}&ate={ate}")).Dias);
     }

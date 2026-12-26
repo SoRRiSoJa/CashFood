@@ -1,3 +1,4 @@
+using CashFood.Application.Privacidade;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
@@ -20,8 +21,8 @@ public sealed class TratadorExcecoes(ILogger<TratadorExcecoes> log) : IException
             PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure } => (409, "tente_novamente", "Outra operação alterou os mesmos dados. Tente de novo."),
             _ => (500, "erro_interno", "Ocorreu um erro inesperado.")
         };
-        if (status >= 500) log.LogError(excecao, "Erro não tratado em {Metodo} {Caminho}", http.Request.Method, http.Request.Path);
-        else log.LogWarning("{Codigo} em {Metodo} {Caminho}: {Erro}", codigo, http.Request.Method, http.Request.Path, excecao.Message);
+        if (status >= 500) log.LogError(excecao, "Erro não tratado em {Metodo} {Caminho}", http.Request.Method, CaminhoSeguro.Mascarar(http.Request.Path));
+        else log.LogWarning("{Codigo} em {Metodo} {Caminho}: {Erro}", codigo, http.Request.Method, CaminhoSeguro.Mascarar(http.Request.Path), excecao.Message);
 
         http.Response.StatusCode = status;
         await http.Response.WriteAsJsonAsync(new ProblemDetails { Status = status, Title = titulo, Type = $"urn:cashfood:{codigo}" }, ct);

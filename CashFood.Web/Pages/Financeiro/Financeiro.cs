@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CashFood.Web.Pages;
 
-public sealed class TitulosModel(ApiCliente api) : PaginaBase(api)
+public sealed class TitulosModel(ICashFoodApi api) : PaginaBase(api)
 {
     [BindProperty(SupportsGet = true)] public string Lado { get; set; } = "Pagar";
     [BindProperty(SupportsGet = true)] public string? Busca { get; set; }
@@ -23,24 +23,24 @@ public sealed class TitulosModel(ApiCliente api) : PaginaBase(api)
 
     public async Task OnGetAsync(int pagina, CancellationToken ct)
     {
-        Lista = await Api.ObterAsync<ListaTitulos>(Consulta.Montar("titulos", ("tipo", Tipo), ("status", Status), ("contaCorrenteId", Conta), ("busca", Busca), ("de", De), ("ate", Ate), ("pagina", Math.Max(pagina, 1))), ct);
-        Meios = Opcoes((await Api.ObterAsync<IReadOnlyList<MeioPagamentoDto>>("meios-pagamento", ct)).Where(m => m.Ativo), m => m.Id, m => m.Descricao);
-        Contas = Opcoes(await Api.ObterAsync<IReadOnlyList<ContaCorrenteDto>>("contas-correntes", ct), c => c.Id, c => c.Descricao);
+        Lista = await Api.TitulosAsync(Tipo, Status, Conta, Busca, De, Ate, Math.Max(pagina, 1), ct);
+        Meios = Opcoes((await Api.MeiosAsync(ct)).Where(m => m.Ativo), m => m.Id, m => m.Descricao);
+        Contas = Opcoes(await Api.ContasAsync(ct), c => c.Id, c => c.Descricao);
     }
 
     private string Volta(string? volta) => Url.IsLocalUrl(volta) ? volta : $"/Financeiro/{Lado}";
 
     public async Task<IActionResult> OnPostLancarAsync(LancarTitulo dados, string? volta, CancellationToken ct) =>
-        Concluir(await Api.CriarAsync<int>("titulos", dados with { Tipo = Tipo, Parcelas = Math.Max(dados.Parcelas, 1) }, ct), "Lançamento gravado.", Volta(volta));
+        Concluir(await Tentar(Api.LancarTituloAsync(dados with { Tipo = Tipo, Parcelas = Math.Max(dados.Parcelas, 1) }, ct)), "Lançamento gravado.", Volta(volta));
 
     public async Task<IActionResult> OnPostQuitarAsync(QuitarTitulo dados, string? volta, CancellationToken ct) =>
-        Concluir(await Api.CriarAsync<Nada>($"titulos/{dados.Id}/quitar", dados, ct), Tipo == TipoTitulo.PAGAR ? "Pagamento registrado." : "Recebimento registrado.", Volta(volta));
+        Concluir(await Tentar(Api.QuitarTituloAsync(dados.Id, dados, ct)), Tipo == TipoTitulo.PAGAR ? "Pagamento registrado." : "Recebimento registrado.", Volta(volta));
 
     public async Task<IActionResult> OnPostCancelarAsync(long id, string? volta, CancellationToken ct) =>
-        Concluir(await Api.CriarAsync<Nada>($"titulos/{id}/cancelar", null, ct), "Lançamento cancelado.", Volta(volta));
+        Concluir(await Tentar(Api.CancelarTituloAsync(id, ct)), "Lançamento cancelado.", Volta(volta));
 }
 
-public sealed class ContasModel(ApiCliente api) : PaginaBase(api)
+public sealed class ContasModel(ICashFoodApi api) : PaginaBase(api)
 {
     [BindProperty] public SalvarContaCorrente Dados { get; set; } = null!;
     public IReadOnlyList<ContaCorrenteDto> Lista { get; private set; } = [];
@@ -54,22 +54,22 @@ public sealed class ContasModel(ApiCliente api) : PaginaBase(api)
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        if (ModelState.IsValid && Aceitar(await Api.SalvarAsync("contas-correntes", Dados.Id, Dados, ct))) { Avisar("Conta salva."); return Redirect("/Financeiro/Contas"); }
+        if (ModelState.IsValid && Aceitar(await Tentar(Api.SalvarAsync(Dados, ct)))) { Avisar("Conta salva."); return Redirect("/Financeiro/Contas"); }
         await CarregarAsync(ct);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAtivoAsync(long id, bool ativo, CancellationToken ct) =>
-        Concluir(await Api.AlterarAsync<Nada>($"cadastros/CONTA_CORRENTE/{id}/ativo", ativo, ct), ativo ? "Conta reativada." : "Conta inativada.", "/Financeiro/Contas");
+        Concluir(await Tentar(Api.AlterarAtivoAsync(Cadastro.CONTA_CORRENTE, id, ativo, ct)), ativo ? "Conta reativada." : "Conta inativada.", "/Financeiro/Contas");
 
     private async Task CarregarAsync(CancellationToken ct)
     {
-        Lista = await Api.ObterAsync<IReadOnlyList<ContaCorrenteDto>>("contas-correntes", ct);
-        Bancos = Opcoes(await Api.ObterAsync<IReadOnlyList<ItemLista>>("bancos", ct), b => b.Id, b => b.Nome);
+        Lista = await Api.ContasAsync(ct);
+        Bancos = Opcoes(await Api.BancosAsync(ct), b => b.Id, b => b.Nome);
     }
 }
 
-public sealed class MeiosModel(ApiCliente api) : PaginaBase(api)
+public sealed class MeiosModel(ICashFoodApi api) : PaginaBase(api)
 {
     [BindProperty] public SalvarMeioPagamento Dados { get; set; } = null!;
     public IReadOnlyList<MeioPagamentoDto> Lista { get; private set; } = [];
@@ -83,23 +83,23 @@ public sealed class MeiosModel(ApiCliente api) : PaginaBase(api)
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        if (ModelState.IsValid && Aceitar(await Api.SalvarAsync("meios-pagamento", Dados.Id, Dados, ct))) { Avisar("Forma de pagamento salva."); return Redirect("/Financeiro/Meios"); }
+        if (ModelState.IsValid && Aceitar(await Tentar(Api.SalvarAsync(Dados, ct)))) { Avisar("Forma de pagamento salva."); return Redirect("/Financeiro/Meios"); }
         await CarregarAsync(ct);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAtivoAsync(long id, bool ativo, CancellationToken ct) =>
-        Concluir(await Api.AlterarAsync<Nada>($"cadastros/MEIO_PAGAMENTO/{id}/ativo", ativo, ct), ativo ? "Forma reativada." : "Forma inativada.", "/Financeiro/Meios");
+        Concluir(await Tentar(Api.AlterarAtivoAsync(Cadastro.MEIO_PAGAMENTO, id, ativo, ct)), ativo ? "Forma reativada." : "Forma inativada.", "/Financeiro/Meios");
 
     private async Task CarregarAsync(CancellationToken ct)
     {
-        Lista = await Api.ObterAsync<IReadOnlyList<MeioPagamentoDto>>("meios-pagamento", ct);
-        Contas = Opcoes((await Api.ObterAsync<IReadOnlyList<ContaCorrenteDto>>("contas-correntes", ct)).Where(c => c.Ativo), c => c.Id, c => c.Descricao);
+        Lista = await Api.MeiosAsync(ct);
+        Contas = Opcoes((await Api.ContasAsync(ct)).Where(c => c.Ativo), c => c.Id, c => c.Descricao);
     }
 }
 
 /// <summary>RF_F27: linhas do extrato de uma conta e os títulos que o sistema sugere para cada uma.</summary>
-public sealed class ConciliacaoModel(ApiCliente api) : PaginaBase(api)
+public sealed class ConciliacaoModel(ICashFoodApi api) : PaginaBase(api)
 {
     [BindProperty(SupportsGet = true)] public long? Conta { get; set; }
     [BindProperty(SupportsGet = true)] public StatusExtrato Status { get; set; }
@@ -122,10 +122,10 @@ public sealed class ConciliacaoModel(ApiCliente api) : PaginaBase(api)
 
     public async Task OnGetAsync(CancellationToken ct)
     {
-        var contas = (await Api.ObterAsync<IReadOnlyList<ContaCorrenteDto>>("contas-correntes", ct)).Where(c => c is { Ativo: true, ContaCaixa: false }).ToList();
+        var contas = (await Api.ContasAsync(ct)).Where(c => c is { Ativo: true, ContaCaixa: false }).ToList();
         Contas = Opcoes(contas, c => c.Id, c => c.Descricao);
         Conta = contas.Any(c => c.Id == Conta) ? Conta : contas.FirstOrDefault()?.Id;
-        if (Conta is { } id) Painel = await Api.ObterAsync<PainelConciliacao>(Consulta.Montar("conciliacao", ("contaId", id), ("status", Status)), ct);
+        if (Conta is { } id) Painel = await Api.ConciliacaoAsync(id, Status, ct);
     }
 
     private string Volta => Consulta.Montar("/Financeiro/Conciliacao", ("conta", Conta), ("status", Status == StatusExtrato.PENDENTE ? null : Status));
@@ -134,7 +134,7 @@ public sealed class ConciliacaoModel(ApiCliente api) : PaginaBase(api)
     {
         Status = StatusExtrato.PENDENTE;
         if (arquivo is not { Length: > 0 }) { TempData["Erro"] = "Escolha o arquivo OFX do banco."; return LocalRedirect(Volta); }
-        var r = await Api.EnviarArquivoAsync<ResultadoImportacao>(HttpMethod.Post, "conciliacao/extratos", arquivo, ("contaId", $"{Conta ?? 0}"), ct);
+        var r = await Tentar(Api.ImportarExtratoAsync(Arquivo(arquivo), $"{Conta ?? 0}", ct));
         return Concluir(r, r.Sucesso ? Resumo(r.Valor) : "", Volta);
     }
 
@@ -143,18 +143,18 @@ public sealed class ConciliacaoModel(ApiCliente api) : PaginaBase(api)
 
     public async Task<IActionResult> OnPostConciliarAsync(string? pares, CancellationToken ct)
     {
-        var r = await Api.CriarAsync<int>("conciliacao", new Conciliar(Ler(pares)), ct);
+        var r = await Tentar(Api.ConciliarAsync(new Conciliar(Ler(pares)), ct));
         return Concluir(r, r.Sucesso && r.Valor > 1 ? $"{r.Valor} linhas conciliadas." : "Linha conciliada.", Volta);
     }
 
     public async Task<IActionResult> OnPostIgnorarAsync(long id, CancellationToken ct) =>
-        Concluir(await Api.CriarAsync<Nada>($"conciliacao/{id}/ignorar", null, ct), "Linha ignorada. Ela continua em Ignoradas.", Volta);
+        Concluir(await Tentar(Api.IgnorarExtratoAsync(id, ct)), "Linha ignorada. Ela continua em Ignoradas.", Volta);
 
     public async Task<IActionResult> OnPostDesfazerAsync(long id, CancellationToken ct) =>
-        Concluir(await Api.CriarAsync<Nada>($"conciliacao/{id}/desfazer", null, ct), "Linha de volta às pendentes.", Volta);
+        Concluir(await Tentar(Api.DesfazerConciliacaoAsync(id, ct)), "Linha de volta às pendentes.", Volta);
 }
 
-public sealed class LinhaExtratoModel(ApiCliente api) : PaginaBase(api)
+public sealed class LinhaExtratoModel(ICashFoodApi api) : PaginaBase(api)
 {
     [BindProperty(SupportsGet = true)] public long Id { get; set; }
     [BindProperty(SupportsGet = true)] public string? Busca { get; set; }
@@ -175,12 +175,12 @@ public sealed class LinhaExtratoModel(ApiCliente api) : PaginaBase(api)
 
     public async Task<IActionResult> OnPostConciliarAsync(CancellationToken ct)
     {
-        var r = await Api.CriarAsync<int>("conciliacao", new Conciliar([new ItemConciliacao(Id, Titulos)], AceitarDiferenca), ct);
+        var r = await Tentar(Api.ConciliarAsync(new Conciliar([new ItemConciliacao(Id, Titulos)], AceitarDiferenca), ct));
         return await FimAsync(r, "Linha conciliada.", ct);
     }
 
     public async Task<IActionResult> OnPostLancarAsync(CancellationToken ct) =>
-        await FimAsync(await Api.CriarAsync<Nada>($"conciliacao/{Id}/lancar", Dados with { LancamentoId = Id, Favorecido = Dados.Favorecido ?? "", Descricao = Dados.Descricao ?? "" }, ct), "Lançamento criado e conciliado.", ct);
+        await FimAsync(await Tentar(Api.LancarDoExtratoAsync(Id, Dados with { LancamentoId = Id, Favorecido = Dados.Favorecido ?? "", Descricao = Dados.Descricao ?? "" }, ct)), "Lançamento criado e conciliado.", ct);
 
     private async Task<IActionResult> FimAsync<T>(Resultado<T> r, string sucesso, CancellationToken ct)
     {
@@ -193,8 +193,8 @@ public sealed class LinhaExtratoModel(ApiCliente api) : PaginaBase(api)
 
     private async Task CarregarAsync(CancellationToken ct)
     {
-        Detalhe = await Api.ObterAsync<DetalheConciliacao>(Consulta.Montar($"conciliacao/{Id}", ("busca", Busca)), ct);
+        Detalhe = await Api.LinhaExtratoAsync(Id, Busca, ct);
         Conta = Detalhe.Linha.ContaCorrenteId;
-        Meios = Opcoes((await Api.ObterAsync<IReadOnlyList<MeioPagamentoDto>>("meios-pagamento", ct)).Where(m => m.Ativo && m.ContaCorrenteId == Conta), m => m.Id, m => m.Descricao);
+        Meios = Opcoes((await Api.MeiosAsync(ct)).Where(m => m.Ativo && m.ContaCorrenteId == Conta), m => m.Id, m => m.Descricao);
     }
 }

@@ -2,25 +2,36 @@
 @model ContaModel
 @{
     var v = Model.Venda.Venda; var c = Model.Casa;
-    ViewData["Title"] = $"Conta da mesa {v.Mesa}";
+    var e = Model.Entrega; var titulo = e is null ? $"Conta da mesa {v.Mesa}" : $"Pedido {v.Id}";
+    var volta = e is not null ? ($"/Entregas/Pedido/{v.Id}", $"Pedido {v.Id}") : v.Status == StatusVenda.ABERTA ? ($"/Salao/Mesa/{v.Id}", $"Mesa {v.Mesa}") : ("/Salao", "Salão");
+    ViewData["Title"] = titulo;
 }
 <header class="cabecalho nao-imprimir">
-    <div><p class="volta"><a href="@(v.Status == StatusVenda.ABERTA ? $"/Salao/Mesa/{v.Id}" : "/Salao")">@(v.Status == StatusVenda.ABERTA ? $"Mesa {v.Mesa}" : "Salão")</a></p><h1>Conta da mesa @v.Mesa</h1></div>
+    <div><p class="volta"><a href="@volta.Item1">@volta.Item2</a></p><h1>@titulo</h1></div>
     <button type="button" class="botao principal" data-imprimir>Imprimir</button>
 </header>
 <article class="cupom">
     <h2>@c.NomeFantasia</h2>
     <p>@c.Endereco @c.Numero @c.Bairro @(c.Cnpj is null ? "" : $"CNPJ {Formatos.MascararDocumento(c.Cnpj)}")</p>
-    <p>Mesa @v.Mesa, @v.AbertaEm.DataHora(), @v.NumeroPax @(v.NumeroPax == 1 ? "pessoa" : "pessoas")@(v.Cliente is null ? "" : $", {v.Cliente}")</p>
+    @if (e is not null)
+    {
+        <h3>Entrega @v.Id</h3>
+        <p><strong>@e.Destinatario</strong><br>@e.Local@(e.Bairro is null ? "" : $", {e.Bairro}")@if (e.Referencia is not null) { <br><text>Referência: @e.Referencia</text> }<br>@Formatos.Telefone(e.Telefone)</p>
+        <p>Pedido às @e.CriadaEm.Hora(), prometido para @e.PrometidaPara.Hora()</p>
+        @if (Model.Venda.Saldo > 0) { <p><strong>Cobrar @Model.Venda.Saldo.Moeda()@(e.MeioPagamento is null ? "" : $" em {e.MeioPagamento}")</strong>@(e.TrocoPara is { } t && t > Model.Venda.Saldo ? $". Troco para {t.Moeda()}: levar {(t - Model.Venda.Saldo).Moeda()}" : "")</p> }
+        else { <p><strong>Já está pago</strong></p> }
+    }
+    else { <p>Mesa @v.Mesa, @v.AbertaEm.DataHora(), @v.NumeroPax @(v.NumeroPax == 1 ? "pessoa" : "pessoas")@(v.Cliente is null ? "" : $", {v.Cliente}")</p> }
     <table>
         <thead><tr><th>Item</th><th class="n">Qtd.</th><th class="n">Valor</th></tr></thead>
-        <tbody>@foreach (var i in Model.Venda.Itens.Where(i => !i.Cancelado)) { <tr><td>@i.Produto@(i.Escolhas is null ? "" : $" ({i.Escolhas})")</td><td class="n">@i.Quantidade.Qtd()</td><td class="n">@i.Subtotal.Moeda()</td></tr> }</tbody>
+        <tbody>@foreach (var i in Model.Venda.Itens.Where(i => !i.Cancelado)) { <tr><td>@i.Produto@(i.Escolhas is null ? "" : $" ({i.Escolhas})")@(i.Observacao is null ? "" : $". Obs.: {i.Observacao}")</td><td class="n">@i.Quantidade.Qtd()</td><td class="n">@i.Subtotal.Moeda()</td></tr> }</tbody>
         <tfoot>
+            @if (v.TaxaEntrega > 0) { <tr><td colspan="2">Taxa de entrega</td><td class="n">@v.TaxaEntrega.Moeda()</td></tr> }
             <tr><th colspan="2">Total</th><td class="n">@Model.Venda.Total.Moeda()</td></tr>
             @foreach (var p in Model.Venda.Pagamentos) { <tr><td colspan="2">@p.MeioPagamento</td><td class="n">@p.Valor.Moeda()</td></tr> }
             @if (v.Status == StatusVenda.ABERTA) { <tr><th colspan="2">A pagar</th><td class="n">@Model.Venda.Saldo.Moeda()</td></tr> }
         </tfoot>
     </table>
-    @if (v.Status == StatusVenda.ABERTA && v.NumeroPax > 1) { <p>Dividido por @v.NumeroPax: @Math.Round(Model.Venda.Saldo / v.NumeroPax, 2).Moeda() cada</p> }
+    @if (v.Status == StatusVenda.ABERTA && e is null && v.NumeroPax > 1) { <p>Dividido por @v.NumeroPax: @Math.Round(Model.Venda.Saldo / v.NumeroPax, 2).Moeda() cada</p> }
     <p>@(v.Status == StatusVenda.ABERTA ? "Conferência de consumo. " : $"Fechada em {v.FechadaEm!.Value.DataHora()}. ")Não é documento fiscal.</p>
 </article>

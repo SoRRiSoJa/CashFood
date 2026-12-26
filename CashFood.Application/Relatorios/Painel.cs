@@ -37,15 +37,22 @@ public sealed class VendasPainel
     public decimal Minutos { get; init; }
     public decimal Dias { get; init; }
     public decimal DiasInteiro { get; init; }
+    /// <summary>Vendas por entrega: entram no faturamento, mas não ocupam mesa nem contam pessoas.</summary>
+    public decimal Entregas { get; init; }
+    public decimal FaturamentoEntregas { get; init; }
+    public decimal TaxasEntrega { get; init; }
     public decimal Cancelado { get; init; }
     public decimal ItensCancelados { get; init; }
     /// <summary>O histórico alcança o começo da janela. Sem isso, um mês com dois dias de dados pareceria um mês ruim.</summary>
     public bool Coberta { get; init; }
 
-    public decimal? GastoPorPessoa => Dividir(Faturamento, Pessoas);
-    public decimal? GastoPorMesa => Dividir(Faturamento, Vendas);
-    public decimal? Permanencia => Dividir(Minutos, Vendas);
-    public decimal? Cmv => Dividir(Custo * 100, Faturamento);
+    public decimal Mesas => Vendas - Entregas;
+    /// <summary>Faturamento dos produtos. A taxa de entrega paga o entregador e distorceria o custo da comida.</summary>
+    public decimal Produtos => Faturamento - TaxasEntrega;
+    public decimal? GastoPorPessoa => Dividir(Faturamento - FaturamentoEntregas, Pessoas);
+    public decimal? GastoPorMesa => Dividir(Faturamento - FaturamentoEntregas, Mesas);
+    public decimal? Permanencia => Dividir(Minutos, Mesas);
+    public decimal? Cmv => Dividir(Custo * 100, Produtos);
     /// <summary>Parte do valor lançado que foi cancelada.</summary>
     public decimal? TaxaCancelamento => Dividir(Cancelado * 100, Faturamento + Cancelado);
 
@@ -58,7 +65,8 @@ public sealed class VendasPainel
         {
             Recuo = 1, Coberta = true, Faturamento = com.Average(j => j.Faturamento), FaturamentoInteiro = com.Average(j => j.FaturamentoInteiro), Vendas = com.Average(j => j.Vendas),
             Pessoas = com.Average(j => j.Pessoas), Custo = com.Average(j => j.Custo), Minutos = com.Average(j => j.Minutos), Dias = com.Average(j => j.Dias),
-            DiasInteiro = com.Average(j => j.DiasInteiro), Cancelado = com.Average(j => j.Cancelado), ItensCancelados = com.Average(j => j.ItensCancelados)
+            DiasInteiro = com.Average(j => j.DiasInteiro), Entregas = com.Average(j => j.Entregas), FaturamentoEntregas = com.Average(j => j.FaturamentoEntregas),
+            TaxasEntrega = com.Average(j => j.TaxasEntrega), Cancelado = com.Average(j => j.Cancelado), ItensCancelados = com.Average(j => j.ItensCancelados)
         };
     }
 
@@ -164,12 +172,13 @@ public sealed record ItemCardapio(string Produto, decimal Quantidade, decimal Ma
 
 public sealed record Painel(PeriodoPainel Periodo, DateTime GeradoEm, VendasPainel Vendas, VendasPainel? Comparacao, IReadOnlyList<HoraPainel> Horas, IReadOnlyList<FaturamentoDia> Dias,
     IReadOnlyList<ChegadaPainel> Chegadas, IReadOnlyList<RankingProduto> MaisVendidos, IReadOnlyList<ItemCardapio> Cardapio, SalaoPainel Salao, CaixaPainel Caixa,
-    IReadOnlyList<PagamentoPainel> Pagamentos, ClientesPainel Clientes, CozinhaPainel Cozinha, EstoquePainel Estoque, IReadOnlyList<ReposicaoPainel> Reposicao, FinanceiroPainel Financeiro)
+    IReadOnlyList<PagamentoPainel> Pagamentos, ClientesPainel Clientes, CozinhaPainel Cozinha, EstoquePainel Estoque, IReadOnlyList<ReposicaoPainel> Reposicao, FinanceiroPainel Financeiro,
+    EntregasPainel? Entregas = null)
 {
     /// <summary>Vezes que cada mesa foi usada por dia de funcionamento.</summary>
     public decimal? Giro => Girar(Vendas);
     public decimal? GiroAnterior => Comparacao is null ? null : Girar(Comparacao);
-    private decimal? Girar(VendasPainel v) => Salao.MesasTotal > 0 && v.Dias > 0 ? v.Vendas / Salao.MesasTotal / v.Dias : null;
+    private decimal? Girar(VendasPainel v) => Salao.MesasTotal > 0 && v.Dias > 0 ? v.Mesas / Salao.MesasTotal / v.Dias : null;
 }
 
 public interface IPainelRepository
@@ -196,7 +205,8 @@ public sealed class ObterPainelValidator : AbstractValidator<ObterPainel>
 }
 
 /// <summary>RF_S9.</summary>
-public sealed class PainelHandler(IPainelRepository painel, IRelatorioRepository relatorios, ICaixaRepository caixas, IRelogio relogio) : IRequestHandler<ObterPainel, Resultado<Painel>>
+public sealed class PainelHandler(IPainelRepository painel, IRelatorioRepository relatorios, ICaixaRepository caixas, IIndicadoresEntregaRepository entregas, IRelogio relogio)
+    : IRequestHandler<ObterPainel, Resultado<Painel>>
 {
     public async Task<Resultado<Painel>> Handle(ObterPainel q, CancellationToken ct)
     {
@@ -224,6 +234,7 @@ public sealed class PainelHandler(IPainelRepository painel, IRelatorioRepository
             await relatorios.FaturamentoAsync(hoje.AddDays(q.Periodo == PeriodoPainel.QUATRO_SEMANAS ? -27 : -13), hoje, ct),
             await painel.ChegadasAsync(hoje, ct), await relatorios.RankingAsync(r.Inicio, hoje, OrdemRanking.FATURAMENTO, 6, ct), cardapio,
             await painel.SalaoAsync(ct), caixa, await painel.PagamentosAsync(r.Inicio, ct), await painel.ClientesAsync(r.Inicio, ct),
-            await painel.CozinhaAsync(r.Inicio, hoje, ct), await painel.EstoqueAsync(r.Inicio, hoje, ct), await painel.ReposicaoAsync(hoje, 5, ct), await painel.FinanceiroAsync(hoje, ct));
+            await painel.CozinhaAsync(r.Inicio, hoje, ct), await painel.EstoqueAsync(r.Inicio, hoje, ct), await painel.ReposicaoAsync(hoje, 5, ct), await painel.FinanceiroAsync(hoje, ct),
+            await entregas.PainelAsync(r.Inicio, hoje, ct));
     }
 }

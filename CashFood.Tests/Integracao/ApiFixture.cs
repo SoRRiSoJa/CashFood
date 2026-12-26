@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CashFood.Application.Seguranca;
 using CashFood.Domain.Comum;
+using CashFood.Infrastructure.Entregas;
 using CashFood.Infrastructure.Notas;
 using CashFood.Tests.Dados;
 using Microsoft.AspNetCore.Hosting;
@@ -41,9 +42,11 @@ public sealed class ApiFixture : IAsyncLifetime
             .UseSetting("Sefaz:Automatico", "false")
             .UseSetting("Sefaz:SegundosAposCiencia", "0")
             .UseSetting("Serilog:MinimumLevel:Default", "Error")
-            .ConfigureTestServices(s => s.AddSingleton<ISefazTransporte>(Sefaz)));
+            .ConfigureTestServices(s => s.AddSingleton<ISefazTransporte>(Sefaz).AddHttpClient(EntregasExtensoes.ClienteCep).ConfigurePrimaryHttpMessageHandler(() => new CepFalso())));
         Admin = await EntrarAsync("admin", SenhaAdmin);
     }
+
+    public IServiceProvider Servicos => _app.Services;
 
     public HttpClient Anonimo() => _app.CreateClient();
 

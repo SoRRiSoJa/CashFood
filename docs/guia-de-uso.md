@@ -5,6 +5,7 @@ Para instalar e fazer a primeira venda, veja o [README](../README.md).
 - [Preparar a casa](#preparar-a-casa)
 - [Hoje: os indicadores da casa](#hoje-os-indicadores-da-casa)
 - [Salão](#salão)
+- [Entregas](#entregas)
 - [Caixa](#caixa)
 - [Cozinha](#cozinha)
 - [Estoque e notas](#estoque-e-notas)
@@ -75,6 +76,42 @@ Em **Receber pagamento**, escolha:
 - **Um valor avulso:** útil para dividir em partes iguais.
 
 Repita até o valor a pagar chegar a zero. Cada pagamento pode usar uma forma diferente.
+
+## Entregas
+
+### Preparar
+
+1. **Entregas > Área e taxas:** marque a loja no mapa e informe as faixas. Por exemplo: até 2 km, R$ 5,00 e 40 minutos. A distância é em linha reta; pelas ruas, o caminho costuma ser de 20% a 40% maior.
+2. **Entregas > Entregadores:** cadastre nome, telefone, veículo, quanto recebe por entrega, e o usuário e a senha do celular.
+3. Para usar na rua, peça a quem instalou o sistema para configurar as [entregas na internet](instalacao.md#entregas-na-internet).
+
+### Do pedido à porta
+
+![Mapa com a loja, os entregadores e os destinos](imagens/entregas.png)
+
+1. **Nova entrega:** digite o telefone. Se a pessoa já pediu, nome e endereço aparecem prontos.
+2. Digite o CEP e confira o alfinete no mapa. O CEP leva só até a rua: arraste até a casa. Taxa e prazo aparecem na hora.
+3. Lance os itens. Quando ficar pronto, clique em **Marcar como pronto** no pedido.
+4. Em **Entregas**, marque os pedidos que vão juntos, escolha o entregador e clique em **Registrar saída**.
+5. No pedido, use **Enviar link pelo WhatsApp**. O cliente vê a etapa, o código e, com o pedido em rota, o entregador no mapa.
+6. Na porta, o cliente diz o **código de 4 dígitos** e o entregador o digita. Sem o código, dá para concluir assim mesmo, mas a entrega fica marcada.
+
+| No mapa | Significado |
+|---|---|
+| Círculo com iniciais | Entregador em turno. Apagado: sem sinal há mais de 2 minutos |
+| Quadrado branco, amarelo ou verde | Destino de pedido na cozinha, pronto ou em rota |
+| Quadrado vermelho | Passou do horário prometido |
+| Linhas tracejadas | Faixas de distância |
+
+**Ninguém atendeu?** O entregador informa o motivo e o pedido volta para você decidir: enviar de novo ou cancelar. No cancelamento, escolha se os itens voltam ao estoque.
+
+### No celular do entregador
+
+O entregador entra no endereço da loja, aciona **Iniciar turno** e autoriza a localização. Na primeira vez, lê um aviso sobre o uso dela. A tela mostra cada pedido com o valor a cobrar, o troco, a rota e o botão de ligar. A posição só é registrada durante o turno e enquanto a tela está aberta. Para enviar com a tela bloqueada, use o [OwnTracks](instalacao.md#entregas-na-internet).
+
+### Acerto
+
+Em **Entregas > Entregadores > Acertar**, confira o que foi recebido em cada pedido. O dinheiro entra no caixa, e o que o entregador ganhou sai do caixa na hora ou vira conta a pagar. Faça o acerto antes de fechar o caixa.
 
 ## Caixa
 
@@ -151,6 +188,7 @@ O que saber antes:
 - **A lista começa quando você ativa.** Na primeira consulta, a SEFAZ pode responder que não há nada: ela passa a guardar a fila a partir daí. Pela chave, dá para buscar notas dos últimos 90 dias.
 - **A ciência é um registro fiscal** em nome da empresa. Diz que você sabe que a nota existe, sem confirmar a compra. Combine com seu contador quem envia a resposta final (confirmação ou recusa), que o CashFood não envia.
 - **Há limites.** A SEFAZ aceita uma consulta da fila por hora e 20 por chave. Passar disso bloqueia o CNPJ por uma hora, então o CashFood para antes. Se o contador ou outro sistema usa o mesmo CNPJ, o limite é dividido entre eles.
+- **Alguém pediu para ver ou apagar os próprios dados.** Confira a identidade, abra o cadastro em **Clientes** e use **Baixar os dados** ou **Eliminar os dados**, no fim da página. O que já foi feito aparece em **Ajustes > Privacidade**.
 - **Certificado vence em um ano.** A tela avisa 30 dias antes.
 
 ### Corrigir o saldo
@@ -188,8 +226,11 @@ No alto da página, compare o saldo do banco com o do CashFood. Se tudo estiver 
 |---|---|
 | Faturamento | Quanto vendi em cada dia, para quantas pessoas, e qual o gasto médio por mesa? |
 | Produtos | O que mais vende e o que dá mais resultado? |
+| Entregas | Quantas chegam no prazo, onde se perde tempo e quanto custa cada uma? |
 | Fluxo de caixa | Quanto entrou, quanto saiu e o que ainda vence? |
 | Clientes por bairro | De onde vêm meus clientes? |
+
+Em **Entregas**, compare com estas referências, de fornecedores estrangeiros ([Shipday](https://www.shipday.com/post/delivery-performance-metrics)): 95% ou mais no prazo, com alerta abaixo de 90%, e de 2 a 4 entregas por hora de cada entregador. Se o tempo se perde na cozinha, reforce o preparo; se é na espera pela saída, faltam entregadores.
 
 ## Palavras do sistema
 
@@ -199,6 +240,7 @@ No alto da página, compare o saldo do banco com o do CashFood. Se tudo estiver 
 - **Custo médio:** média ponderada entre o que havia no estoque e o que chegou.
 - **Giro de mesas:** quantas vezes cada mesa foi usada no dia.
 - **Permanência:** tempo entre abrir e fechar a mesa.
+- **Repasse:** o que o entregador ganha por entrega.
 - **Sangria:** retirada de dinheiro da gaveta.
 - **Suprimento:** reforço de dinheiro na gaveta.
 - **Turno:** o período entre abrir e fechar o caixa.

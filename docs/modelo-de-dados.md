@@ -22,6 +22,13 @@ erDiagram
     venda ||--o{ venda_item : ""
     venda_item ||--o{ venda_item_escolha : "combo"
     venda ||--o{ titulo : "a receber"
+    venda ||--o| entrega : "canal ENTREGA"
+    pessoa ||--o| entregador : ""
+    entregador ||--o{ entregador_turno : ""
+    entregador_turno ||--o{ entregador_posicao : ""
+    entregador ||--o{ entrega : ""
+    entregador ||--o{ acerto_entrega : ""
+    acerto_entrega ||--o{ entrega : ""
     fornecedor ||--o{ nota_fiscal : ""
     nota_fiscal ||--|{ nota_fiscal_item : ""
     nota_fiscal ||--o{ titulo : "a pagar"
@@ -73,6 +80,21 @@ Estrogonofe de carne (1 un, vendido)
 | `extrato_titulo` | Título ligado a uma linha. Um título só entra em uma linha; uma linha pode ter vários títulos |
 
 `nfe_destinada` liga-se a `nfe_importacao` e a `nota_fiscal` pela chave de acesso, sem chave estrangeira: a nota pode chegar antes por qualquer um dos caminhos.
+
+## Entregas
+
+| Tabela | Para quê |
+|---|---|
+| `venda` (`canal`, `taxa_entrega`) | Canal SALAO exige mesa; canal ENTREGA não tem mesa nem pessoas |
+| `entrega` | Endereço copiado na hora do pedido, situação, horários de cada etapa, código, link e avaliação |
+| `faixa_entrega` | Taxa e prazo até cada distância |
+| `entregador` | Papel de `pessoa`, com usuário, veículo e valor por entrega |
+| `entregador_turno` | Início e fim. Um índice único impede dois turnos abertos |
+| `entregador_posicao` | Última leitura do GPS no turno aberto. É apagada no encerramento |
+| `privacidade_registro` | Exportações e eliminações de dados pessoais: quem, quando e quantas |
+| `acerto_entrega` | O que o entregador trouxe e o que recebeu |
+
+O ponto da loja fica em `parametros_sistema`. As distâncias são calculadas no domínio, em linha reta, sem PostGIS.
 
 ## Tipos de produto
 

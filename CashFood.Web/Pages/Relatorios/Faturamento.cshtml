@@ -1,12 +1,13 @@
 @page
 @model FaturamentoModel
 @{
-    ViewData["Title"] = "Faturamento"; var d = Model.Dias; decimal total = d.Sum(x => x.Faturamento), custo = d.Sum(x => x.Custo); int vendas = d.Sum(x => x.Vendas), pessoas = d.Sum(x => x.Pessoas);
+    ViewData["Title"] = "Faturamento"; var d = Model.Dias; decimal total = d.Sum(x => x.Faturamento), custo = d.Sum(x => x.Custo); int entregas = d.Sum(x => x.Entregas), mesas = d.Sum(x => x.Vendas) - entregas, pessoas = d.Sum(x => x.Pessoas);
+    decimal deEntregas = d.Sum(x => x.FaturamentoEntregas), salao = total - deEntregas, produtos = total - d.Sum(x => x.TaxasEntrega);
 }
 <header class="cabecalho"><h1>Faturamento</h1></header>
 <partial name="_Periodo" model="Model" />
-@if (vendas == 0) { <p class="vazio">Nenhuma mesa fechada no período.</p> }
+@if (mesas + entregas == 0) { <p class="vazio">Nenhuma venda fechada no período.</p> }
 else {
-<section class="bloco"><p class="numero">@total.Moeda()</p><p>em @vendas mesas e @pessoas pessoas. Ticket de @((total / vendas).Moeda()) por mesa e @((total / Math.Max(pessoas, 1)).Moeda()) por pessoa. CMV de @(total > 0 ? (custo / total * 100).Pct() : "–").</p>
-    @Graficos.Barras("Faturamento por dia, em reais", [.. d.Select(x => new Barra(x.Dia.ToString("dd/MM"), x.Faturamento, $"{x.Dia.ToString("ddd dd/MM", Formatos.Br)}: {x.Faturamento.Moeda()} em {x.Vendas} mesas"))])</section>
-<div class="rolagem"><table class="tabela"><thead><tr><th>Dia</th><th class="n">Mesas</th><th class="n">Pessoas</th><th class="n">Faturamento</th><th class="n">Ticket por mesa</th><th class="n">Custo</th><th class="n">CMV</th></tr></thead><tbody>@foreach (var x in d.Reverse()) { <tr><td>@x.Dia.ToString("ddd dd/MM/yyyy", Formatos.Br)</td><td class="n">@x.Vendas</td><td class="n">@x.Pessoas</td><td class="n">@x.Faturamento.Moeda()</td><td class="n">@(x.Vendas > 0 ? (x.Faturamento / x.Vendas).Moeda() : "–")</td><td class="n">@x.Custo.Moeda()</td><td class="n">@(x.Faturamento > 0 ? (x.Custo / x.Faturamento * 100).Pct() : "–")</td></tr> }</tbody></table></div> }
+<section class="bloco"><p class="numero">@total.Moeda()</p><p>@if (mesas > 0) { <text>No salão, @salao.Moeda() em @mesas mesas e @pessoas pessoas: ticket de @((salao / mesas).Moeda()) por mesa e @((salao / Math.Max(pessoas, 1)).Moeda()) por pessoa. </text> }@if (entregas > 0) { <text>Nas entregas, @deEntregas.Moeda() em @entregas pedidos: ticket de @((deEntregas / entregas).Moeda()). </text> }CMV de @(produtos > 0 ? (custo / produtos * 100).Pct() : "–").</p>
+    @Graficos.Barras("Faturamento por dia, em reais", [.. d.Select(x => new Barra(x.Dia.ToString("dd/MM"), x.Faturamento, $"{x.Dia.ToString("ddd dd/MM", Formatos.Br)}: {x.Faturamento.Moeda()} em {x.Vendas} vendas"))])</section>
+<div class="rolagem"><table class="tabela"><thead><tr><th>Dia</th><th class="n">Mesas</th><th class="n">Pessoas</th><th class="n">Entregas</th><th class="n">Faturamento</th><th class="n">Ticket por mesa</th><th class="n">Custo</th><th class="n">CMV</th></tr></thead><tbody>@foreach (var x in d.Reverse()) { <tr><td>@x.Dia.ToString("ddd dd/MM/yyyy", Formatos.Br)</td><td class="n">@(x.Vendas - x.Entregas)</td><td class="n">@x.Pessoas</td><td class="n">@x.Entregas</td><td class="n">@x.Faturamento.Moeda()</td><td class="n">@(x.Vendas > x.Entregas ? ((x.Faturamento - x.FaturamentoEntregas) / (x.Vendas - x.Entregas)).Moeda() : "–")</td><td class="n">@x.Custo.Moeda()</td><td class="n">@(x.Faturamento > x.TaxasEntrega ? (x.Custo / (x.Faturamento - x.TaxasEntrega) * 100).Pct() : "–")</td></tr> }</tbody></table></div> }

@@ -34,6 +34,10 @@ public sealed class FaturamentoDia
     public int Pessoas { get; init; }
     public decimal Faturamento { get; init; }
     public decimal Custo { get; init; }
+    /// <summary>Parte das vendas que foi para entrega, e o que ela faturou com a taxa.</summary>
+    public int Entregas { get; init; }
+    public decimal FaturamentoEntregas { get; init; }
+    public decimal TaxasEntrega { get; init; }
 }
 
 public sealed class RegiaoClientes
