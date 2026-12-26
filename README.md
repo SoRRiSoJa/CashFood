@@ -1,10 +1,10 @@
 # CashFood
 
-Sistema de gestão para restaurantes e lanchonetes. Controla as mesas, a cozinha, o estoque, o caixa e as contas em um só lugar, pelo navegador do computador, do tablet ou do celular.
+Sistema de gestão para restaurantes e lanchonetes. Controla as mesas, as entregas, a cozinha, o estoque, o caixa e as contas em um só lugar, pelo navegador do computador, do tablet ou do celular.
 
 ![Mapa do salão com mesas livres, ocupadas e com a conta pedida](docs/imagens/salao.png)
 
-**Comece por aqui:** [Instalar](#instalar) · [Primeira venda em 5 passos](#primeira-venda-em-5-passos) · [Guia de uso](docs/guia-de-uso.md) · [Problemas comuns](#problemas-comuns)
+**Comece por aqui:** [O que ele faz](#o-que-ele-faz) · [Instalar](#instalar) · [Primeira venda em 5 passos](#primeira-venda-em-5-passos) · [Primeira entrega](#primeira-entrega) · [Guia de uso](docs/guia-de-uso.md) · [Problemas comuns](#problemas-comuns)
 
 ## O que ele resolve
 
@@ -18,26 +18,117 @@ Sistema de gestão para restaurantes e lanchonetes. Controla as mesas, a cozinha
 | "O fornecedor não mandou o XML" | Com o certificado digital da empresa, o CashFood busca na SEFAZ as notas emitidas para o seu CNPJ |
 | "O caixa não bateu" | No fechamento, o sistema compara o dinheiro contado com o esperado |
 | "O extrato do banco bate com o sistema?" | Você importa o arquivo OFX e o sistema sugere o que corresponde a cada linha |
-| "O mês deu lucro?" | Relatórios de faturamento, produtos mais vendidos, fluxo de caixa e clientes |
+| "Hoje está bom ou ruim?" | O painel compara as vendas com os mesmos dias das semanas anteriores, até a mesma hora |
+| "Quais pratos valem a pena?" | O painel separa o que vende bem do que rende bem, e os relatórios mostram a margem de cada produto |
+| "Um cliente pediu para apagar os dados dele" | Você baixa ou elimina os dados pela tela, e o histórico de vendas continua certo |
+
+## O que ele faz
+
+Clique em **Ver telas** para abrir as imagens de cada parte. Os dados são fictícios.
+
+### Hoje: painel de indicadores
+
+- Faturamento, gasto por pessoa, giro de mesas, CMV (quanto o custo dos ingredientes pesa no preço) e cancelamentos, no dia, em 7 dias ou em 4 semanas.
+- Avisos do que precisa de atenção: contas vencidas, estoque baixo, pratos caros de produzir, mesas esperando a conta.
+- Horários de maior movimento em cada dia da semana, para montar a escala.
 
 <details>
-<summary>Ver mais telas</summary>
+<summary>Ver telas</summary>
 
-| Comanda da mesa | Resumo do dia |
+| Resumo do dia | Movimento e cardápio |
 |---|---|
-| ![Comanda e cardápio](docs/imagens/mesa.png) | ![Painel de indicadores do dia](docs/imagens/hoje.png) |
+| ![Indicadores do dia e avisos](docs/imagens/hoje.png) | ![Faturamento por dia, horários de movimento e análise do cardápio](docs/imagens/painel.png) |
+
+</details>
+
+### Salão e caixa
+
+- Comanda por mesa, com observação em cada item, combos, transferência de itens e troca de mesa.
+- Pagamento total, por itens ou por valor, com troco e parcelas. A conta pode ser impressa para conferência.
+- Caixa por turno, com suprimento, sangria e comparação entre o contado e o esperado.
+
+<details>
+<summary>Ver telas</summary>
+
+| Comanda da mesa | Escolha do combo |
+|---|---|
+| ![Comanda e cardápio](docs/imagens/mesa.png) | ![Opções de lanche, acompanhamento e bebida](docs/imagens/combo.png) |
+
+</details>
+
+### Entregas
+
+- Mapa ao vivo com a loja, os entregadores em turno e os pedidos na cozinha, prontos, em rota e atrasados.
+- Taxa e prazo calculados pela distância, em faixas que você define.
+- No celular, o entregador vê os pedidos, a rota, o valor a cobrar e o troco.
+- O cliente acompanha por um link, sem instalar nada, confirma o recebimento com um código e dá uma nota.
+- Acerto com o entregador: o que ele recebeu entra no caixa, e o que ganhou sai do caixa ou vira conta a pagar.
+
+<details>
+<summary>Ver telas</summary>
+
+| Entregas no mapa | Acerto com o entregador |
+|---|---|
+| ![Mapa com a loja, os entregadores e os destinos](docs/imagens/entregas.png) | ![Pedidos entregues, valores recebidos e repasse](docs/imagens/acerto.png) |
+
+| Celular do entregador | Link do cliente | Salão no celular |
+|---|---|---|
+| ![Pedidos, rota e código do cliente](docs/imagens/entregador.png) | ![Etapa do pedido, código e entregador no mapa](docs/imagens/rastreio.png) | ![Mesas na tela do celular](docs/imagens/celular-salao.png) |
+
+</details>
+
+### Cozinha e estoque
+
+- Ficha técnica com custo, margem e preço sugerido. O custo se atualiza quando um ingrediente muda de preço.
+- Pré-preparos com rendimento real e combos com opções por etapa.
+- Baixa automática dos ingredientes a cada venda, estoque mínimo e histórico de movimentos.
+- Entrada por XML da NF-e, pela busca na SEFAZ ou digitada.
+
+<details>
+<summary>Ver telas</summary>
 
 | Ficha técnica | Conferência da NF-e |
 |---|---|
 | ![Ficha técnica com custo e margem](docs/imagens/ficha-tecnica.png) | ![Itens da nota ligados aos produtos](docs/imagens/nfe.png) |
 
-| Entregas no mapa | Celular do entregador |
+| Notas na SEFAZ | |
 |---|---|
-| ![Mapa com a loja, os entregadores e os destinos](docs/imagens/entregas.png) | ![Pedidos, rota e código do cliente no celular](docs/imagens/entregador.png) |
+| ![Lista de notas emitidas para o CNPJ](docs/imagens/sefaz.png) | |
 
-| Notas na SEFAZ | Conciliação bancária |
+</details>
+
+### Financeiro e relatórios
+
+- Contas a pagar e a receber, com parcelas, juros, descontos e taxas de cartão.
+- Conciliação com o extrato do banco: o sistema sugere, você confirma.
+- Relatórios de faturamento, produtos, entregas, fluxo de caixa e clientes por bairro.
+
+<details>
+<summary>Ver telas</summary>
+
+| Conciliação bancária | Fluxo de caixa |
 |---|---|
-| ![Lista de notas emitidas para o CNPJ](docs/imagens/sefaz.png) | ![Extrato do banco com as sugestões do sistema](docs/imagens/conciliacao.png) |
+| ![Extrato do banco com as sugestões do sistema](docs/imagens/conciliacao.png) | ![Entradas e saídas realizadas e previstas](docs/imagens/fluxo.png) |
+
+| Relatório de entregas | |
+|---|---|
+| ![Prazo, tempo, custo e nota das entregas](docs/imagens/relatorio-entregas.png) | |
+
+</details>
+
+### Privacidade (LGPD)
+
+- Baixar ou eliminar os dados de um cliente pela tela, com registro de quem fez.
+- Nome, telefone e endereço das entregas são apagados sozinhos depois de 180 dias, prazo que você pode mudar.
+- A localização do entregador só é registrada durante o turno, e só a última posição é guardada.
+- Página pública que explica aos clientes como os dados são usados.
+
+O sistema ajuda, mas parte das obrigações é da casa. Leia [LGPD: o que cabe à casa](docs/lgpd.md).
+
+<details>
+<summary>Ver tela</summary>
+
+![Prazos, pedidos atendidos e aviso público](docs/imagens/privacidade.png)
 
 </details>
 
@@ -144,6 +235,20 @@ O custo é por unidade de estoque: carne a R$ 35,00 o quilo custa R$ 0,035 por g
 
 Pronto. Em **Estoque > Saldos**, o pão foi de 50 para 48 e a carne de 5.000 g para 4.700 g. No fim do turno, use **Caixa > Fechar caixa** e informe o dinheiro contado.
 
+## Primeira entrega
+
+Com o caixa aberto e o X-burger cadastrado:
+
+1. Em **Entregas > Área e taxas**, marque a loja no mapa e crie uma faixa: até 3 km, R$ 5,00 e 40 minutos, por exemplo.
+2. Em **Entregas > Entregadores**, cadastre quem entrega, com usuário e senha.
+3. Em outro navegador ou no celular, entre com esse usuário, leia o aviso sobre a localização e toque em **Iniciar turno**. Sem isso, o entregador não aparece para receber pedidos.
+4. De volta ao seu usuário, em **Entregas > Nova entrega**, informe o cliente e o endereço e marque o local no mapa. Taxa e prazo aparecem sozinhos. Depois, lance os itens.
+5. Clique em **Marcar como pronto**. Na tela **Entregas**, marque o pedido, escolha o entregador e clique em **Registrar saída**.
+6. O código de 4 dígitos aparece no pedido e no link do cliente. O entregador o digita no celular para concluir.
+7. Em **Entregas > Entregadores**, abra as entregas a acertar e clique em **Fechar acerto**. O valor entra no caixa.
+
+Dentro da loja, dá para testar tudo pelo computador. Para acompanhar o entregador na rua, configure as [entregas na internet](docs/instalacao.md#entregas-na-internet).
+
 O [guia de uso](docs/guia-de-uso.md) explica o resto: pré-preparos, combos, NF-e, dividir a conta, contas a pagar, conciliação e usuários.
 
 ## Onde fica cada coisa
@@ -156,12 +261,12 @@ O [guia de uso](docs/guia-de-uso.md) explica o resto: pré-preparos, combos, NF-
 | **Caixa** | Abrir e fechar o turno, sangria e suprimento |
 | **Clientes** | Cadastro de clientes |
 | **Cozinha** | Fichas técnicas, produção de pré-preparos e combos |
-| **Estoque** | Produtos, saldos, movimentos, notas de entrada e fornecedores |
+| **Estoque** | Produtos, saldos, movimentos, notas de entrada (XML e SEFAZ) e fornecedores |
 | **Financeiro** | Contas a pagar, a receber e conciliação com o extrato do banco |
 | **Relatórios** | Faturamento, produtos, entregas, fluxo de caixa e clientes por bairro |
-| **Ajustes** | Dados do estabelecimento, certificado digital, usuários, mesas, grupos, formas de pagamento, contas e funcionários |
+| **Ajustes** | Dados do estabelecimento, certificado digital, usuários, mesas, grupos, formas de pagamento, contas, funcionários e privacidade |
 
-Cada pessoa vê só o que precisa: o **atendente** acessa Salão, Entregas, Caixa e Clientes; o **gerente**, tudo menos usuários, certificado digital e dados do estabelecimento; o **administrador**, tudo. O **entregador** entra pelo celular e vê só os próprios pedidos.
+Cada pessoa vê só o que precisa: o **atendente** acessa Salão, Entregas (menos área e taxas), Caixa e Clientes; o **gerente**, tudo menos usuários, certificado digital e dados do estabelecimento; o **administrador**, tudo. O **entregador** entra pelo celular e vê só os próprios pedidos.
 
 ## Comandos do dia a dia
 
@@ -231,4 +336,4 @@ Sql                      migrations e seeds em SQL puro
 
 **Branches:** o desenvolvimento acontece em `test`, `prd` recebe apenas pull requests vindos dela e `main` tem só a estrutura de pastas.
 
-**Licenças de terceiros:** o MediatR está fixado na 12.5.0, última versão sob Apache 2.0. A fonte Public Sans usa a SIL Open Font License (`CashFood.Web/wwwroot/fontes/OFL.txt`) o mapa usa Leaflet (BSD de 2 cláusulas, `CashFood.Web/wwwroot/leaflet/LICENSE`) com dados do OpenStreetMap (ODbL), e os ícones do Lucide, a ISC (`CashFood.Web/wwwroot/icones-LICENSE.txt`).
+**Licenças de terceiros:** o MediatR está fixado na 12.5.0, última versão sob Apache 2.0. A fonte Public Sans usa a SIL Open Font License (`CashFood.Web/wwwroot/fontes/OFL.txt`), o mapa usa Leaflet (BSD de 2 cláusulas, `CashFood.Web/wwwroot/leaflet/LICENSE`) com dados do OpenStreetMap (ODbL), e os ícones do Lucide, a ISC (`CashFood.Web/wwwroot/icones-LICENSE.txt`).
