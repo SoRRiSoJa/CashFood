@@ -9,7 +9,7 @@ public sealed class UsuarioRepository(SessaoDb db) : IUsuarioRepository
 
     public Task<IReadOnlyList<UsuarioDto>> ListarAsync(CancellationToken ct) => db.ListarAsync<UsuarioDto>("""
         select u.id, u.login, u.nivel, u.ativo, u.funcionario_id, p.nome as funcionario
-          from usuario u left join pessoa p on p.id = u.funcionario_id order by u.login
+          from usuario u left join pessoa p on p.id = u.funcionario_id where u.nivel <> 'ENTREGADOR' order by u.login
         """, null, ct);
 
     public Task<bool> LoginEmUsoAsync(string login, long? excetoId, CancellationToken ct) => db.ValorAsync<bool>(
@@ -28,6 +28,6 @@ public sealed class UsuarioRepository(SessaoDb db) : IUsuarioRepository
     public async Task<bool> AtualizarAsync(long id, string login, string? senhaHash, NivelAcesso nivel, long? funcionarioId, bool ativo, CancellationToken ct) =>
         await db.ExecutarAsync("""
             update usuario set login = @login, senha_hash = coalesce(@senhaHash, senha_hash), nivel = @nivel, funcionario_id = @funcionarioId, ativo = @ativo
-             where id = @id
+             where id = @id and nivel <> 'ENTREGADOR'
             """, new { id, login, senhaHash, nivel = nivel.ToString(), funcionarioId, ativo }, ct) == 1;
 }

@@ -14,9 +14,9 @@
         <campo asp-for="Dados.Nome" rotulo="@(fornecedor ? "Razão social ou nome" : "Nome completo")" obrigatorio="true" classe="largo" />
         @if (!Model.Funcionario) { <campo asp-for="Dados.NomeFantasia" rotulo="Nome fantasia" /> }
         <campo asp-for="Dados.Documento" rotulo="@(Model.Funcionario ? "CPF" : "CPF ou CNPJ")" obrigatorio="@(Model.Funcionario || fornecedor)" />
-        <campo asp-for="Dados.Rg" rotulo="RG" />
+        @if (Model.Funcionario) { <campo asp-for="Dados.Rg" rotulo="RG" /> }
         @if (!Model.Funcionario) { <campo asp-for="Dados.InscricaoEstadual" rotulo="Inscrição estadual" /> }
-        @if (!fornecedor) { <campo asp-for="Dados.DataNascimento" rotulo="Data de nascimento" /><campo asp-for="Dados.Sexo" rotulo="Sexo" opcoes="PaginaBase.OpcoesEnum<Sexo>()" vazio="Não informado" /> }
+        @if (Model.Funcionario) { <campo asp-for="Dados.DataNascimento" rotulo="Data de nascimento" /><campo asp-for="Dados.Sexo" rotulo="Sexo" opcoes="PaginaBase.OpcoesEnum<Sexo>()" vazio="Não informado" /> }
         <campo asp-for="Dados.Email" rotulo="E-mail" tipo="email" />
     </div></section>
     <section class="bloco"><h2>Endereço</h2><div class="campos">
@@ -27,6 +27,15 @@
         <template data-modelo>@{ await Telefone("__i__", new TelefoneDto()); }</template><button type="button" class="botao" data-adicionar>Adicionar telefone</button></section>
     @if (Model.Funcionario) {
     <section class="bloco"><h2>Contrato</h2><div class="campos"><campo asp-for="Contrato!.Ctps" rotulo="CTPS" /><campo asp-for="Contrato!.DataAdmissao" rotulo="Admissão" obrigatorio="true" /><campo asp-for="Contrato!.DataDemissao" rotulo="Demissão" /><campo asp-for="Contrato!.SalarioInicial" rotulo="Salário inicial" /><campo asp-for="Contrato!.SalarioAtual" rotulo="Salário atual" /><campo asp-for="Contrato!.ValeRefeicaoDia" rotulo="Vale-refeição por dia" /><campo asp-for="Contrato!.ValeTransporteDia" rotulo="Vale-transporte por dia" /></div></section> }
-    else { <section class="bloco"><campo asp-for="Observacao" rotulo="Observação" linhas="3" /></section> }
+    else { <section class="bloco"><campo asp-for="Observacao" rotulo="Observação" linhas="3" ajuda="A pessoa pode pedir para ver o que está aqui. Não anote saúde, religião nem opinião sobre ela." /></section> }
     <div class="acoes fixas"><a class="botao" href="/Pessoas/@Model.Papel">Voltar</a><button class="botao principal">Salvar @Model.Singular</button></div>
 </form>
+@if (Model.Id is { } id && Model.Gerencia)
+{
+    <section class="bloco formulario"><h2>Pedidos sobre os dados desta pessoa</h2>
+        <p>Confirme a identidade de quem pede antes de entregar ou eliminar.</p>
+        <div class="acoes">
+            <form method="post" action="/DadosPessoais?handler=Exportar">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@id"><button class="botao">Baixar os dados</button></form>
+            @if (Model.Papel == "clientes") { <form method="post" action="/DadosPessoais?handler=Eliminar">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@id"><button class="botao perigo" data-confirmar="Eliminar nome, contato e endereços desta pessoa, inclusive das entregas? As vendas continuam nos relatórios, sem identificação. Não dá para desfazer.">Eliminar os dados</button></form> }
+        </div></section>
+}

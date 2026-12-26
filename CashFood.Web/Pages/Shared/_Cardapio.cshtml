@@ -1,0 +1,34 @@
+@model ComandaModel
+<section class="cardapio" aria-labelledby="t-cardapio" data-cardapio>
+    <div class="busca-cardapio">
+        <h2 id="t-cardapio">Cardápio</h2>
+        <label class="so-leitor" for="busca-produto">Buscar por nome ou código</label>
+        <input type="search" id="busca-produto" placeholder="Nome ou código" autocomplete="off">
+    </div>
+    @foreach (var grupo in Model.Cardapio.GroupBy(p => p.Grupo).OrderBy(g => g.Min(p => p.Tipo == TipoProduto.MERCADORIA ? 1 : 0)))
+    {
+        <div class="grupo">
+            <h3>@grupo.Key</h3>
+            <div class="produtos">
+                @foreach (var p in grupo)
+                {
+                    var esgotado = p.Tipo == TipoProduto.MERCADORIA && p.EstoqueAtual < 1;
+                    <button type="button" data-produto-id="@p.Id" data-nome="@p.Descricao" data-codigo="@p.CodigoReferencia" data-preco="@p.PrecoVenda.ToString(CultureInfo.InvariantCulture)" data-combo="@(p.Tipo == TipoProduto.COMBO ? "sim" : null)" disabled="@esgotado">
+                        <span>@p.Descricao</span>
+                        <strong>@(esgotado ? "Esgotado" : p.PrecoVenda.Moeda())</strong>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+    <p class="vazio" data-sem-resultado hidden>Nenhum produto com esse nome ou código.</p>
+    <form method="post" asp-page-handler="Lancar" class="lancar" data-lancar hidden>
+        <h3>A lançar</h3>
+        <ul></ul>
+        <input type="hidden" name="comanda"><input type="hidden" name="chave" value="@Guid.NewGuid()">
+        <div class="acoes"><button type="button" class="botao" data-limpar>Limpar</button><button class="botao principal">Lançar <span data-total></span></button></div>
+    </form>
+</section>
+
+<dialog id="dlg-combo" aria-labelledby="t-combo"><form method="dialog"><h2 id="t-combo"></h2><div data-etapas></div>
+    <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal" value="ok">Adicionar</button></div></form></dialog>

@@ -1,0 +1,38 @@
+@page "/Rastreio/{token:guid}"
+@model RastreioModel
+@{
+    Layout = "_Simples"; var p = Model.Pedido; ViewData["Title"] = $"Pedido {p.Pedido}, {p.Loja}";
+    var fim = p.Status is StatusEntrega.ENTREGUE or StatusEntrega.CANCELADA;
+    var passo = p.Status switch { StatusEntrega.PREPARO => 1, StatusEntrega.PRONTA => 2, StatusEntrega.EM_ROTA => 3, StatusEntrega.ENTREGUE => 4, _ => 0 };
+    var titulo = p.Status switch
+    {
+        StatusEntrega.PREPARO => "Seu pedido está sendo preparado", StatusEntrega.PRONTA => "Pronto, esperando o entregador", StatusEntrega.EM_ROTA => $"{p.Entregador} está a caminho",
+        StatusEntrega.ENTREGUE => "Pedido entregue", StatusEntrega.CANCELADA => "Pedido cancelado", _ => "Não conseguimos entregar"
+    };
+}
+@section Cabeca { <partial name="_CabecaMapa" /> }
+<div id="rastreio" class="painel" data-atualizar="@(fim ? 60 : 10)">
+    <header><p>@p.Loja, pedido @p.Pedido</p><h1>@titulo</h1>
+        @if (!fim && p.Status != StatusEntrega.NAO_ENTREGUE) { <p>Previsão: até @p.PrometidaPara.Hora()@(p.PrometidaPara < DateTime.UtcNow ? ". Está demorando mais que o previsto." : "")</p> }
+        @if (p.ConcluidaEm is { } c && p.Status == StatusEntrega.ENTREGUE) { <p>Às @c.Hora()</p> }
+        @if (p.Status == StatusEntrega.NAO_ENTREGUE) { <p>A loja vai falar com você.</p> }
+    </header>
+    @if (passo > 0) { <ol class="passos">@foreach (var (n, nome) in new[] { (1, "Preparo"), (2, "Pronto"), (3, "A caminho"), (4, "Entregue") }) { <li class="@(n <= passo ? "feito" : "")" aria-current="@(n == passo ? "step" : null)">@nome</li> }</ol> }
+    @if (p.Codigo is not null) { <section class="bloco codigo-cliente"><p>Informe este código ao entregador quando receber o pedido:</p><p class="numero">@p.Codigo</p></section> }
+    <div hidden data-mapa-dados="@DadosMapa.Rastreio(p)"></div>
+    @if (p.SemSinal && p.Status == StatusEntrega.EM_ROTA) { <p class="legenda">A posição do entregador pode estar desatualizada.</p> }
+    @if (p.TelefoneLoja is not null) { <p><a class="botao" href="tel:+55@(p.TelefoneLoja)">Ligar para a loja</a></p> }
+</div>
+@if (!fim && p.Latitude is not null) { <partial name="_Mapa" model="@(("rastreio", "Mapa com o entregador e o seu endereço"))" /> }
+@if (p.Status == StatusEntrega.ENTREGUE)
+{
+    if (p.Avaliacao is { } nota) { <p class="bloco">Sua nota: @nota de 5. Obrigado!</p> }
+    else
+    {
+        <form method="post" class="bloco"><h2>Como foi a entrega?</h2>
+            <fieldset class="opcoes notas"><legend class="so-leitor">Nota de 1 a 5</legend>@for (var n = 1; n <= 5; n++) { <label><input type="radio" name="nota" value="@n" required> @n</label> }</fieldset>
+            <div class="campo"><label for="comentario">Comentário <span class="opcional">opcional</span></label><textarea id="comentario" name="comentario" rows="2" maxlength="300"></textarea></div>
+            <button class="botao principal">Enviar avaliação</button></form>
+    }
+}
+<p class="legenda"><a href="/Privacidade">Como a loja cuida dos seus dados</a></p>

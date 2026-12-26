@@ -1,0 +1,39 @@
+@page "{id:long}"
+@model AcertoModel
+@{
+    var a = Model.Acerto; ViewData["Title"] = $"Acerto com {a.Entregador.Nome}";
+    var dinheiro = Model.Meios.FirstOrDefault(m => m.Tipo == TipoMeioPagamento.DINHEIRO)?.Id;
+    string N(decimal v) => v.ToString(CultureInfo.InvariantCulture);
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Entregas/Entregadores">Entregadores</a></p><h1>Acerto com @a.Entregador.Nome</h1><p>O que o entregador recebeu na porta entra no caixa; o que ele ganhou sai do caixa ou vira conta a pagar.</p></div></header>
+@if (a.Entregas.Count == 0) { <p class="vazio">Nenhuma entrega a acertar.</p> }
+else {
+<form method="post" class="lado proprio" data-acerto>
+    <input type="hidden" name="chave" value="@Guid.NewGuid()">
+    <div class="rolagem"><table class="tabela"><thead><tr><th><span class="so-leitor">Incluir</span></th><th>Pedido</th><th>Entregue</th><th class="n">A receber</th><th>Recebeu em</th><th class="n">Repasse</th></tr></thead><tbody>
+    @foreach (var e in a.Entregas)
+    {
+        <tr data-linha data-saldo="@N(e.Saldo)" data-repasse="@N(e.Repasse)"><td class="escolha"><input type="checkbox" name="pedidos" value="@e.VendaId" checked aria-label="Incluir o pedido @e.VendaId"></td>
+            <td><a href="/Entregas/Pedido/@e.VendaId">@e.VendaId</a> @e.Destinatario</td><td>@e.ConcluidaEm.DataHora()</td><td class="n">@(e.Saldo > 0 ? e.Saldo.Moeda() : "Já pago")</td>
+            <td>@if (e.Saldo > 0) { <select name="meio[@e.VendaId]" aria-label="Forma de pagamento do pedido @e.VendaId">@foreach (var m in Model.Meios) { <option value="@m.Id" data-dinheiro="@(m.Tipo == TipoMeioPagamento.DINHEIRO ? "sim" : null)" selected="@(m.Id == (e.MeioPagamentoId ?? dinheiro))">@m.Descricao</option> }</select> }</td>
+            <td class="n">@e.Repasse.Moeda()</td></tr>
+    }
+    </tbody></table></div>
+    <div class="bloco">
+        <h2>Resumo</h2>
+        <dl class="totais">
+            <div><dt>Dinheiro que ele entrega</dt><dd data-total="dinheiro"></dd></div>
+            <div><dt>Outros meios</dt><dd data-total="outros"></dd></div>
+            <div><dt>Repasse das entregas</dt><dd data-total="repasse"></dd></div>
+        </dl>
+        <div class="campo"><label for="adicional">Adicional (R$) <span class="opcional">opcional</span></label><input id="adicional" name="adicional" inputmode="decimal" autocomplete="off"><small>Diária, chuva ou combustível.</small></div>
+        <fieldset class="opcoes"><legend>Pagar o entregador</legend>
+            <label><input type="radio" name="pagarDoCaixa" value="true" checked> Agora, do caixa</label><label><input type="radio" name="pagarDoCaixa" value="false"> Depois, em contas a pagar</label></fieldset>
+        <div data-depois hidden>
+            <div class="campo"><label for="vencimento">Vencimento</label><input type="date" id="vencimento" name="vencimento" value="@Formatos.Hoje.AddDays(7).ToString("yyyy-MM-dd")"></div>
+            <div class="campo"><label for="meioRepasse">Forma de pagamento</label><select id="meioRepasse" name="meioRepasse">@foreach (var m in Model.Meios) { <option value="@m.Id" selected="@(m.Tipo == TipoMeioPagamento.PIX)">@m.Descricao</option> }</select></div>
+        </div>
+        <p class="cobranca" aria-live="polite" data-acerto-final></p>
+        <button class="botao principal cheio">Fechar acerto</button>
+    </div>
+</form> }

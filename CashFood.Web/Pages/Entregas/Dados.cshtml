@@ -1,0 +1,42 @@
+@page "/Entregas/Nova/{id:long?}"
+@model DadosEntregaModel
+@{
+    var novo = Model.Id is null; var loja = Model.Mapa.Loja;
+    ViewData["Title"] = novo ? "Nova entrega" : $"Pedido {Model.Id}";
+}
+@section Cabeca { <partial name="_CabecaMapa" /> }
+<header class="cabecalho"><div><p class="volta"><a href="@(novo ? "/Entregas" : $"/Entregas/Pedido/{Model.Id}")">@(novo ? "Entregas" : $"Pedido {Model.Id}")</a></p><h1>@(novo ? "Nova entrega" : "Endereço e pagamento")</h1></div></header>
+<form method="post" class="entrega-dados proprio" data-entrega>
+    <div class="bloco">
+        <partial name="_Erros" />
+        <input type="hidden" asp-for="Chave">
+        <div class="campos">
+            <campo asp-for="Dados.Telefone" rotulo="Telefone com DDD" tipo="tel" obrigatorio="true" ctl-autocomplete="off" ctl-autofocus="autofocus" />
+            <campo asp-for="Dados.Destinatario" rotulo="Nome do cliente" obrigatorio="true" ctl-maxlength="150" ctl-autocomplete="off" />
+            <p class="campo largo legenda" data-conhecido role="status" hidden></p>
+            <campo asp-for="Dados.Cep" rotulo="CEP" ajuda="Preenche a rua e aproxima o mapa." ctl-inputmode="numeric" ctl-autocomplete="off" />
+            <campo asp-for="Dados.Endereco" rotulo="Rua" obrigatorio="true" ctl-maxlength="150" ctl-autocomplete="off" />
+            <campo asp-for="Dados.Numero" rotulo="Número" ctl-maxlength="10" ctl-autocomplete="off" />
+            <campo asp-for="Dados.Complemento" rotulo="Complemento" ctl-maxlength="80" ctl-autocomplete="off" />
+            <campo asp-for="Dados.Bairro" rotulo="Bairro" ctl-maxlength="80" ctl-autocomplete="off" />
+            <campo asp-for="Dados.Referencia" rotulo="Ponto de referência" ctl-maxlength="200" ctl-autocomplete="off" />
+            <campo asp-for="Dados.Cidade" rotulo="Cidade" ctl-maxlength="80" ctl-autocomplete="off" />
+            <campo asp-for="Dados.Uf" rotulo="Estado" ctl-maxlength="2" ctl-autocomplete="off" />
+        </div>
+        <h2>Pagamento</h2>
+        <div class="campos">
+            <campo asp-for="Dados.MeioPagamentoId" rotulo="Como vai pagar" opcoes="Model.Meios" vazio="A combinar" />
+            <campo asp-for="Dados.TrocoPara" rotulo="Troco para (R$)" />
+            <campo asp-for="Dados.TaxaEntrega" rotulo="Taxa de entrega (R$)" ajuda="Em branco, usa a taxa da distância." />
+        </div>
+    </div>
+    <div class="bloco">
+        <h2>Onde fica</h2>
+        <p data-instrucao>@(Model.Dados.Latitude is null ? "Toque no mapa para marcar o endereço. O CEP leva só até a rua: arraste o alfinete até a casa." : "Arraste o alfinete para corrigir a posição.")</p>
+        <input type="hidden" asp-for="Dados.Latitude" data-lat><input type="hidden" asp-for="Dados.Longitude" data-lon>
+        <div hidden data-mapa-dados="@DadosMapa.Loja(loja, Model.Mapa.Faixas.Select(f => f.AteKm))"></div>
+        <partial name="_Mapa" model="@(("ponto", "Mapa para marcar o endereço da entrega"))" />
+        <p class="cotacao" data-cotacao role="status">@(loja.Ponto is null ? "A loja ainda não foi marcada no mapa: informe a taxa." : "Marque o endereço para calcular a taxa.")</p>
+        <div class="acoes"><button class="botao principal">@(novo ? "Abrir pedido" : "Salvar")</button></div>
+    </div>
+</form>

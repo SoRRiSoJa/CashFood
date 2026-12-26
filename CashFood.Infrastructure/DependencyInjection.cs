@@ -7,6 +7,7 @@ using CashFood.Application.Produtos;
 using CashFood.Application.Relatorios;
 using CashFood.Application.Seguranca;
 using CashFood.Application.Vendas;
+using CashFood.Infrastructure.Entregas;
 using CashFood.Infrastructure.Financeiro;
 using CashFood.Infrastructure.Mensageria;
 using CashFood.Infrastructure.Notas;
@@ -68,6 +69,7 @@ public static class DependencyInjection
         services.AddSingleton<ICertificadoServico, CertificadoServico>();
         services.AddSingleton<ISefazTransporte, SefazTransporte>();
         services.AddSingleton<ISefazCliente, SefazCliente>();
+        services.AddEntregas(configuracao);
         services.AddTransient<Migrador>();
         services.AddHostedService<ProcessadorOutbox>();
         services.AddHostedService<SincronizadorSefaz>();

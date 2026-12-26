@@ -63,8 +63,11 @@ public sealed class ParametrosDto
     public int? CidadeId { get; init; }
     public string? Uf { get; init; }
     /// <summary>PNG ou JPEG. Nulo no salvamento mantém a logo atual.</summary>
-    public byte[]? Logo { get; init; }
+    public byte[]? Logo { get; set; }
     public decimal CmvAlvo { get; init; } = 30;
+    /// <summary>Ponto da loja no mapa. Alterado na tela Área de entrega.</summary>
+    public decimal? Latitude { get; init; }
+    public decimal? Longitude { get; init; }
 }
 
 /// <summary>Cadastros com exclusão lógica.</summary>

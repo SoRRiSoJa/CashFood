@@ -3,6 +3,7 @@
     <!-- Só os DTOs e enums são usados: o Web fala com a API por HTTP. -->
     <ProjectReference Include="../CashFood.Application/CashFood.Application.csproj" />
     <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Refit.HttpClientFactory" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
 </Project>

@@ -17,24 +17,40 @@ public sealed class ItemVenda
 public sealed class Venda
 {
     public long Id { get; init; }
-    public long MesaId { get; init; }
+    public CanalVenda Canal { get; init; }
+    public long? MesaId { get; init; }
     public long CaixaId { get; init; }
     public long? ClienteId { get; init; }
     public StatusVenda Status { get; init; }
     public decimal Recebido { get; init; }
     public IReadOnlyList<ItemVenda> Itens { get; set; } = [];
 
-    public decimal Total => Itens.Sum(i => i.Subtotal);
+    /// <summary>Só nas vendas para entrega.</summary>
+    public StatusEntrega? StatusEntrega { get; init; }
+    public decimal TaxaEntrega { get; init; }
+
+    public decimal Total => Itens.Sum(i => i.Subtotal) + TaxaEntrega;
     public decimal Saldo => Total - Recebido;
 
     public Erro? ExigirAberta() => Status == StatusVenda.ABERTA
         ? null
-        : Erro.Regra("venda_encerrada", "Esta mesa já foi fechada. Abra a mesa para registrar consumo.");
+        : Erro.Regra("venda_encerrada", Canal == CanalVenda.ENTREGA ? "Este pedido já foi encerrado." : "Esta mesa já foi fechada. Abra a mesa para registrar consumo.");
+
+    /// <summary>Consumo não muda depois que o pedido sai da loja.</summary>
+    public Erro? ExigirAlteravel() => ExigirAberta() ?? (StatusEntrega is Comum.StatusEntrega.EM_ROTA or Comum.StatusEntrega.ENTREGUE
+        ? Erro.Regra("pedido_saiu", "O pedido já saiu para entrega e não pode mais ser alterado.")
+        : null);
+
+    /// <summary>Mudar de mesa, pedir a conta e fechar são operações do salão.</summary>
+    public Erro? ExigirSalao() => Canal == CanalVenda.SALAO ? null : Erro.Regra("venda_entrega", "Esta venda é uma entrega. Use a tela Entregas.");
+
+    /// <summary>Entrega paga antes só encerra quando chega ao cliente.</summary>
+    public bool PodeEncerrar => Canal == CanalVenda.SALAO || StatusEntrega == Comum.StatusEntrega.ENTREGUE;
 
     /// <summary>Item que ainda pode ser alterado ou transferido.</summary>
     public Resultado<ItemVenda> ItemAlteravel(long itemId)
     {
-        if (ExigirAberta() is { } erro) return erro;
+        if (ExigirAlteravel() is { } erro) return erro;
         var item = Itens.FirstOrDefault(i => i.Id == itemId && !i.Cancelado);
         return item is null ? Erro.NaoEncontrado("Item") : item;
     }

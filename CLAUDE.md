@@ -13,7 +13,9 @@ ERP para restaurantes e lanchonetes, reescrito em C#/.NET 11 a partir da ERS "ER
 | Banco | PostgreSQL 19 | Estável mais recente |
 | Frontend | Razor Pages consumindo a API por HTTP | O Web nunca acessa o banco |
 | Migrations | SQL puro em `Sql/`, embarcado na Infrastructure e aplicado na subida da API | Scripts legíveis e versionados, sem EF |
-| Containers | `db`, `api`, `web` | O documento pede db e api; o frontend precisa do seu |
+| Containers | `db`, `api`, `web` e, no perfil `internet`, Caddy | O documento pede db e api; o frontend precisa do seu; o entregador precisa de HTTPS |
+| HTTP | Refit para toda conexão, interna ou externa | Decisão do dono do projeto. Não usar `HttpClient` direto |
+| Mapa | Leaflet embarcado e imagens do OpenStreetMap | Sem chave nem custo; `MAPA_URL` troca o fornecedor |
 
 ## Escopo (referências da ERS)
 
@@ -22,9 +24,10 @@ ERP para restaurantes e lanchonetes, reescrito em C#/.NET 11 a partir da ERS "ER
 - **Estoque** RF_F8, F25, F26 e **RF_F30 (NF-e XML)** — adiado na ERS, incluído por decisão do dono do projeto
 - **Salão e caixa** RF_F9 a F17, F19, F20, F21
 - **Financeiro** RF_F1 a F4, F28, F32 e **RF_F27 (conciliação OFX)** — adiado na ERS, incluído por decisão do dono do projeto
+- **Entregas** RF_F22 a F24 (adiados na ERS, incluídos por decisão do dono), RF_F40 a F45, RF_B12, RF_B13 e RF_S11
 - **SEFAZ** RF_F39 (busca de NF-e por fila e chave) e RF_B11 (certificado digital A1)
 - **Relatórios** RF_S1 a RF_S8 e **RF_S9 (painel de indicadores, tela Hoje)**
-- **Fora do escopo** (adiados na ERS 2.5): RF_F18, F22, F23, F24, F29, F31 — cupom fiscal/SAT, entregas, TEF
+- **Fora do escopo** (adiados na ERS 2.5): RF_F18, F29, F31 — cupom fiscal/SAT, TEF
 
 ## Modelo de dados: o que mudou em relação à ERS
 
@@ -37,6 +40,7 @@ Os campos foram preservados; tabelas e relacionamentos foram revistos.
 - `titulo` unifica ContasPagar e ContaReceber pela coluna `tipo`.
 - `movimento_estoque` é o razão do estoque; AjusteEstoque vira um movimento de origem AJUSTE.
 - `nota_fiscal_item` absorve Pedido/ProdutosPedido.
+- Entrega é uma `venda` sem mesa (`canal = ENTREGA`) com uma linha em `entrega`; `entregador` é outro papel de `pessoa`.
 - Códigos fiscais (CFOP, CST, CSOSN, CEST) são texto: como `double` perdiam o zero à esquerda.
 - Senha com PBKDF2; dinheiro em `numeric`, nunca ponto flutuante.
 
@@ -70,6 +74,13 @@ Conciliar quita na data do banco; desfazer reabre o que quitou e apaga o que cri
 **Painel (Hoje).** A comparação recua semanas inteiras e para na mesma hora; janela sem histórico completo não é comparada.
 CMV é o teórico, das fichas; perda é ajuste negativo de estoque. Cardápio: popular a partir de 70% da média da categoria, sempre em 4 semanas.
 
+**Entregas.** Taxa e prazo saem da distância em linha reta. Posição só vale durante o turno e depois do aviso lido; guarda-se só a última, apagada no fim do turno.
+O que o entregador recebe na porta só entra no caixa no acerto; até lá a venda fica aberta. O entregador nunca vê o código do cliente e só alcança o que é dele.
+Entrega soma no faturamento, mas não em mesas, pessoas nem giro. A porta pública (8081) só serve entregador, link do cliente, `/Privacidade` e `/rastreador`: página nova nela só com decisão explícita.
+
+**Dados pessoais (LGPD, `docs/lgpd.md`).** Campo pessoal novo só com finalidade; entra também em `ExportarAsync` e `AnonimizarAsync`. RG, sexo e nascimento só para funcionário.
+Entrega concluída perde a identificação em 180 dias. Eliminar anonimiza e preserva a venda; quem tem contrato não é eliminado. Token do cliente, telefone e nome nunca vão para o log.
+
 **Pagamento.** Meio com prazo 0 gera título quitado; com prazo, título em aberto com o vencimento previsto.
 A mesa só fecha com saldo zero. Um caixa aberto por vez.
 
@@ -78,9 +89,9 @@ A mesa só fecha com saldo zero. Um caixa aberto por vez.
 ```
 CashFood.Domain          entidades, enums, cálculos, Result — sem dependências
 CashFood.Application     slices por funcionalidade (comando/consulta, validator, handler), DTOs, interfaces
-CashFood.Infrastructure  Dapper, UnitOfWork, migrator, leitor de NF-e, cliente SEFAZ, leitor OFX, outbox/inbox, JWT
+CashFood.Infrastructure  Dapper, UnitOfWork, migrator, leitor de NF-e, cliente SEFAZ, leitor OFX, CEP, outbox/inbox, JWT
 CashFood.API             controllers, middleware, Swagger, composition root
-CashFood.Web             Razor Pages + cliente HTTP tipado
+CashFood.Web             Razor Pages + contrato Refit da API (`Api/`)
 CashFood.Tests           xUnit + Bogus; integração com Testcontainers
 Sql/migrations, Sql/seeds
 ```
@@ -89,6 +100,7 @@ Convenções:
 - Falha de negócio esperada é `Result`, não exceção. Exceção só para o inesperado.
 - Comando que grava implementa `ICommand<T>`: o `TransacaoBehavior` abre a transação e só confirma se o Result for sucesso.
 - Operação que não pode repetir implementa `IIdempotente` (chave gravada na mesma transação).
+- Toda chamada HTTP é uma interface Refit, com `TypeInfoResolver` explícito no JSON. Teste nunca chama serviço externo: use as versões falsas.
 - Mapeamento Entity ↔ DTO manual. **Sem AutoMapper e sem EF Core.**
 - Linhas de produto alteradas em estoque são travadas em ordem de id (`FOR UPDATE`) para evitar deadlock.
 - Migration aplicada não se edita; cria-se outra. O migrator confere o hash.
@@ -113,7 +125,7 @@ Convenções:
 ## Comandos
 
 ```bash
-docker compose up -d --build     # db 5433, api 5180, web 5190
+docker compose up -d --build     # db 5433, api 5180, web 5190, público 5195
 dotnet build
 dotnet test                      # a integração precisa do Docker
 ```

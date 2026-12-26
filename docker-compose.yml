@@ -1,8 +1,14 @@
 name: cashfood
 
+# Os registros citam operações e usuários: guarda pouco e descarta o antigo.
+x-registros: &registros
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
 services:
   db:
     image: postgres:19
+    logging: *registros
     environment:
       POSTGRES_DB: cashfood
       POSTGRES_USER: cashfood
@@ -23,6 +29,7 @@ services:
       context: .
       args: { PROJETO: CashFood.API }
     image: cashfood/api
+    logging: *registros
     depends_on:
       db: { condition: service_healthy }
     environment:
@@ -31,6 +38,7 @@ services:
       Seed__AdminSenha: ${ADMIN_SENHA:?defina ADMIN_SENHA no arquivo .env}
       Seed__Demo: ${DEMO:-false}
       Swagger__Habilitado: ${SWAGGER:-true}
+      Entregas__DiasDeEndereco: ${DIAS_ENDERECO:-180}
       Sefaz__Ambiente: ${SEFAZ_AMBIENTE:-PRODUCAO}
       Sefaz__Automatico: ${SEFAZ_AUTOMATICO:-true}
     ports:
@@ -48,17 +56,36 @@ services:
       context: .
       args: { PROJETO: CashFood.Web }
     image: cashfood/web
+    logging: *registros
     depends_on:
       api: { condition: service_healthy }
     environment:
       Api__Url: http://api:8080
       Chaves__Pasta: /chaves
+      # 8080 atende a equipe; 8081, só o celular do entregador e o link do cliente.
+      ASPNETCORE_HTTP_PORTS: 8080;8081
+      Publico__Url: ${PUBLICO_URL:-}
+      Mapa__Url: ${MAPA_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
     ports:
       - "${WEB_PORTA:-5190}:8080"
+      - "127.0.0.1:${PUBLICO_PORTA:-5195}:8081"
     volumes:
       - chaves:/chaves
+    restart: unless-stopped
+
+  # Publica a porta 8081 na internet com HTTPS automático: docker compose --profile internet up -d
+  internet:
+    image: caddy:2
+    logging: *registros
+    profiles: [internet]
+    depends_on: [web]
+    command: caddy reverse-proxy --from ${DOMINIO:-localhost} --to web:8081
+    ports: ["80:80", "443:443"]
+    volumes:
+      - certificados:/data
     restart: unless-stopped
 
 volumes:
   dados:
   chaves:
+  certificados:

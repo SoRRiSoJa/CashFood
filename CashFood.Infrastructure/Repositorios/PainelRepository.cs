@@ -19,9 +19,11 @@ public sealed class PainelRepository(SessaoDb db) : IPainelRepository
             select coalesce(sum(x.valor_total) filter (where x.ate_agora), 0) as faturamento, coalesce(sum(x.valor_total), 0) as faturamento_inteiro,
                    count(*) filter (where x.ate_agora)::numeric as vendas, coalesce(sum(x.numero_pax) filter (where x.ate_agora), 0)::numeric as pessoas,
                    coalesce(sum(x.custo) filter (where x.ate_agora), 0) as custo,
-                   coalesce(sum(extract(epoch from x.fechada_em - x.aberta_em) / 60) filter (where x.ate_agora), 0) as minutos,
+                   coalesce(sum(extract(epoch from x.fechada_em - x.aberta_em) / 60) filter (where x.ate_agora and not x.entrega), 0) as minutos,
+                   count(*) filter (where x.ate_agora and x.entrega)::numeric as entregas, coalesce(sum(x.valor_total) filter (where x.ate_agora and x.entrega), 0) as faturamento_entregas,
+                   coalesce(sum(x.taxa_entrega) filter (where x.ate_agora), 0) as taxas_entrega,
                    count(distinct x.fechada_em::date) filter (where x.ate_agora)::numeric as dias, count(distinct x.fechada_em::date)::numeric as dias_inteiro
-              from (select v.valor_total, v.numero_pax, v.aberta_em, v.fechada_em, v.fechada_em <= j.fim as ate_agora,
+              from (select v.valor_total, v.taxa_entrega, v.canal = 'ENTREGA' as entrega, v.numero_pax, v.aberta_em, v.fechada_em, v.fechada_em <= j.fim as ate_agora,
                            (select sum(i.quantidade * i.custo_unitario) from venda_item i where i.venda_id = v.id and not i.cancelado) as custo
                       from venda v where v.status = 'FECHADA' and v.fechada_em >= j.inicio and v.fechada_em < j.fim_inteiro) x
          ) v
@@ -43,7 +45,7 @@ public sealed class PainelRepository(SessaoDb db) : IPainelRepository
     public Task<IReadOnlyList<ChegadaPainel>> ChegadasAsync(DateOnly hoje, CancellationToken ct) => db.ListarAsync<ChegadaPainel>("""
         with v as (
             select aberta_em::date as data, extract(isodow from aberta_em)::int as dia, extract(hour from aberta_em)::int as hora, numero_pax
-              from venda where status = 'FECHADA' and fechada_em >= @hoje::date - 28 and fechada_em < @hoje::date
+              from venda where canal = 'SALAO' and status = 'FECHADA' and fechada_em >= @hoje::date - 28 and fechada_em < @hoje::date
         ), dias as (select dia, count(distinct data) as total from v group by dia)
         select v.dia, v.hora, sum(v.numero_pax)::numeric / d.total as pessoas from v join dias d on d.dia = v.dia group by v.dia, v.hora, d.total order by v.dia, v.hora
         """, new { hoje }, ct);

@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Refit;
 
 namespace CashFood.Infrastructure.Notas;
 
@@ -31,19 +32,30 @@ public interface ISefazTransporte
     Task<string> EnviarAsync(Uri endereco, string acao, string envelope, X509Certificate2 certificado, CancellationToken ct);
 }
 
+/// <summary>Web services da SEFAZ. O envelope SOAP vai pronto: a assinatura digital não admite que o XML seja serializado de novo.</summary>
+public interface ISefazApi
+{
+    [Post("/{**caminho}")] Task<HttpResponseMessage> EnviarAsync(string caminho, [Body] HttpContent envelope, CancellationToken ct);
+}
+
 public sealed class SefazTransporte : ISefazTransporte
 {
     public async Task<string> EnviarAsync(Uri endereco, string acao, string envelope, X509Certificate2 certificado, CancellationToken ct)
     {
+        // O certificado é enviado pela tela e pode mudar a qualquer momento; por isso o cliente é criado a cada consulta, no máximo uma por hora.
         using var manipulador = new HttpClientHandler { ClientCertificateOptions = ClientCertificateOption.Manual, AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.All };
         manipulador.ClientCertificates.Add(certificado);
-        using var http = new HttpClient(manipulador) { Timeout = TimeSpan.FromSeconds(20) };
+        using var http = new HttpClient(manipulador) { BaseAddress = new Uri(endereco.GetLeftPart(UriPartial.Authority)), Timeout = TimeSpan.FromSeconds(20) };
+        var sefaz = RestService.ForGenerated<ISefazApi>(http, new RefitSettings { TransportExceptionFactory = (_, e, _) => e });
         using var corpo = new StringContent(envelope, Encoding.UTF8);
         corpo.Headers.ContentType = new("application/soap+xml") { CharSet = "utf-8", Parameters = { new("action", $"\"{acao}\"") } };
-        using var resposta = await http.PostAsync(endereco, corpo, ct);
+        using var resposta = await sefaz.EnviarAsync(endereco.AbsolutePath.TrimStart('/'), corpo, ct);
         // Rejeição de negócio vem com 200; falha SOAP, com 500 e corpo XML.
         if (!resposta.IsSuccessStatusCode && resposta.StatusCode != HttpStatusCode.InternalServerError) resposta.EnsureSuccessStatusCode();
-        return await resposta.Content.ReadAsStringAsync(ct);
+        // O Refit devolve a resposta assim que os cabeçalhos chegam; o prazo do corpo é contado aqui.
+        using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        prazo.CancelAfter(http.Timeout);
+        return await resposta.Content.ReadAsStringAsync(prazo.Token);
     }
 }
 

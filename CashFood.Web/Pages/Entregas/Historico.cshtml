@@ -1,0 +1,19 @@
+@page
+@model HistoricoEntregasModel
+@{ ViewData["Title"] = "Histórico de entregas"; }
+<header class="cabecalho"><h1>Histórico de entregas</h1></header>
+<form method="get" class="filtros">
+    <campo asp-for="Busca" rotulo="Cliente, telefone ou bairro" tipo="search" classe="busca-larga" /><campo asp-for="Status" rotulo="Situação" opcoes="PaginaBase.OpcoesEnum<StatusEntrega>()" vazio="Todas" classe="filtro" />
+    <campo asp-for="Entregador" rotulo="Entregador" opcoes="Model.Entregadores" vazio="Todos" classe="filtro" /><campo asp-for="De" rotulo="De" classe="filtro" /><campo asp-for="Ate" rotulo="Até" classe="filtro" /><button class="botao">Filtrar</button>
+</form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhuma entrega no período.</p> }
+else {
+<div class="rolagem"><table class="tabela"><thead><tr><th>Pedido</th><th>Cliente</th><th>Aberto</th><th>Situação</th><th>Entregador</th><th class="n">Distância</th><th class="n">Tempo total</th><th class="n">Total</th></tr></thead><tbody>
+@foreach (var e in Model.Lista.Itens)
+{
+    <tr><td><a href="/Entregas/Pedido/@e.VendaId">@e.VendaId</a></td><td>@e.Destinatario<small>@(e.Bairro ?? e.Local)</small></td><td>@e.CriadaEm.DataHora()</td>
+        <td>@e.Status.Rotulo()@if (e.Status == StatusEntrega.ENTREGUE && e.ConcluidaEm > e.PrometidaPara) { <span class="alerta">@((int)(e.ConcluidaEm.Value - e.PrometidaPara).TotalMinutes) min de atraso</span> }@if (e.Status == StatusEntrega.NAO_ENTREGUE || e.Status == StatusEntrega.CANCELADA) { <small>@e.Motivo</small> }</td>
+        <td>@(e.Entregador ?? "–")</td><td class="n">@e.DistanciaKm.Km()</td><td class="n">@(e.Status == StatusEntrega.ENTREGUE && e.ConcluidaEm is { } c ? ((decimal?)(c - e.CriadaEm).TotalMinutes).Minutos() : "–")</td><td class="n">@e.Total.Moeda()</td></tr>
+}
+</tbody></table></div>
+<partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" /> }

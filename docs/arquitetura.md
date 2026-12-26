@@ -54,18 +54,42 @@ Consultas pulam os passos 3 e 4 e leem DTOs direto com Dapper.
 - `Conciliador` (domínio, sem dependências) sugere por valor exato e data próxima, e soma vendas para explicar depósitos de cartão. Empate entre fornecedores diferentes não gera sugestão. Nada é conciliado sem confirmação.
 - `extrato_titulo` guarda a origem do vínculo e os valores anteriores, para desfazer com exatidão.
 
+## Entregas e rastreamento
+
+- A entrega é uma `venda` de canal ENTREGA, sem mesa, com uma linha em `entrega`. Itens, estoque, pagamento e títulos usam o mesmo código do salão.
+- **Posição:** a página do entregador lê o GPS e envia em lotes, a cada 10 segundos. O navegador para quando a tela bloqueia; para esse caso, `POST /rastreador` aceita o aplicativo OwnTracks em modo HTTP, com uma chave por entregador (só o hash é guardado).
+- **Mapa:** a tela de Entregas busca as posições a cada 5 segundos e move os alfinetes. Consulta periódica basta para poucas dezenas de entregadores e passa por qualquer proxy, sem SignalR.
+- **Privacidade:** posição fora do turno é descartada na API. só a última do turno é guardada, e ela some quando o turno acaba. `LimpezaRastreamento` encerra turnos com mais de 16 horas e anonimiza entregas concluídas há mais de 180 dias (`Entregas__HorasDeTurno`, `Entregas__DiasDeEndereco`). `CaminhoSeguro` tira o link do cliente dos registros. Veja [LGPD](lgpd.md).
+- **Exposição:** o Web escuta em duas portas. A 8080 atende a equipe; a 8081, a única que deve ir à internet, só responde pelo celular do entregador, pelo link do cliente e pelo rastreador (`Comum/Publico.cs`).
+- **Dinheiro:** o que o entregador recebe na porta só entra no caixa no acerto. Até lá, a venda fica aberta.
+- Ruas do mapa: imagens do OpenStreetMap, com a atribuição exigida. A [política de uso](https://operations.osmfoundation.org/policies/tiles/) não garante o serviço; `Mapa__Url` troca o fornecedor.
+
+## Conexões HTTP
+
+Toda chamada HTTP é uma interface Refit; `HttpClient` não é usado direto nas telas nem nos serviços.
+
+| Contrato | Fala com | Onde |
+|---|---|---|
+| `ICashFoodApi` | a API do CashFood | `CashFood.Web/Api` |
+| cliente da SEFAZ | web services do Ambiente Nacional | `Infrastructure/Notas/SefazCliente.cs` |
+| `ICepApi` | AwesomeAPI (CEP e coordenada) | `Infrastructure/Entregas/Entregas.cs` |
+
+Uma integração nova segue o mesmo caminho: interface Refit na Infrastructure, atrás de uma interface da Application, com tempo limite. `ClienteWebTests` confere se cada método de `ICashFoodApi` existe na API.
+
 ## Segurança
 
 - Senhas com PBKDF2 e sal por usuário. JWT assinado com HMAC-SHA256.
 - A cada requisição a API confere se o usuário segue ativo e com o mesmo nível.
 - No Web, o token fica em cookie `HttpOnly` cifrado; os formulários têm antiforgery e a página usa Content-Security-Policy sem script embutido.
 - O certificado digital e a senha dele ficam cifrados (AES-256-GCM) com chave derivada de `Jwt__Chave`. Uma cópia do banco, sozinha, não permite usá-lo. Nenhuma rota o devolve.
+- O link do cliente usa um endereço aleatório, limitado por minuto e válido até um dia após a conclusão. Mostra só o primeiro nome do entregador, e a posição só em rota.
 - Login limitado por minuto, por IP, no Web e na API.
 - O leitor de NF-e proíbe DTD e entidades externas. Os valores fiscais são relidos do XML guardado na hora de confirmar: o navegador não consegue alterá-los.
 
 | Nível | Acesso |
 |---|---|
-| Atendente | Salão, abrir e fechar caixa, clientes. Pela API, também quita contas a receber |
+| Entregador | Só a própria tela: turno, posição e os pedidos que estão com ele |
+| Atendente | Salão, entregas, abrir e fechar caixa, clientes. Pela API, também quita contas a receber |
 | Gerente | Tudo, menos usuários, certificado digital e dados do estabelecimento |
 | Administrador | Tudo |
 

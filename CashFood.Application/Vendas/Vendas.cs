@@ -48,9 +48,11 @@ public sealed class VendaItemDto
 public sealed class VendaCabecalho
 {
     public long Id { get; init; }
-    public long MesaId { get; init; }
-    public int Mesa { get; init; }
+    public CanalVenda Canal { get; init; }
+    public long? MesaId { get; init; }
+    public int? Mesa { get; init; }
     public int NumeroPax { get; init; }
+    public decimal TaxaEntrega { get; init; }
     public long? ClienteId { get; init; }
     public string? Cliente { get; init; }
     public StatusVenda Status { get; init; }
@@ -69,7 +71,7 @@ public sealed class PagamentoDto
 
 public sealed record VendaDto(VendaCabecalho Venda, IReadOnlyList<VendaItemDto> Itens, IReadOnlyList<PagamentoDto> Pagamentos)
 {
-    public decimal Total => Itens.Sum(i => i.Subtotal);
+    public decimal Total => Itens.Sum(i => i.Subtotal) + Venda.TaxaEntrega;
     public decimal Recebido => Pagamentos.Sum(p => p.Valor);
     public decimal Saldo => Total - Recebido;
 }
@@ -85,6 +87,8 @@ public interface IVendaRepository
     /// <summary>Trava a mesa e informa se existe e se há venda aberta nela.</summary>
     Task<(bool Existe, long? VendaId)> SituacaoMesaAsync(long mesaId, CancellationToken ct);
     Task<long> AbrirAsync(long mesaId, long caixaId, int numeroPax, long? clienteId, CancellationToken ct);
+    /// <summary>Venda sem mesa e sem ocupantes.</summary>
+    Task<long> AbrirEntregaAsync(long caixaId, decimal taxa, long clienteId, CancellationToken ct);
     Task<long> InserirItemAsync(long vendaId, long produtoId, decimal quantidade, decimal preco, string? observacao, IReadOnlyList<Escolha> escolhas, CancellationToken ct);
     Task GravarCustoAsync(long itemId, decimal custoUnitario, CancellationToken ct);
     Task<decimal> CustoUnitarioAsync(long itemId, CancellationToken ct);
@@ -206,6 +210,7 @@ public sealed class VendaHandlers(IVendaRepository vendas, ICaixaRepository caix
     {
         var venda = await AbertaAsync(c.VendaId, ct);
         if (!venda.Sucesso) return venda.Erro!;
+        if (venda.Valor.ExigirAlteravel() is { } saiu) return saiu;
         var grafo = await cozinha.CarregarGrafoAsync(ct);
 
         foreach (var item in c.Itens)
@@ -278,6 +283,7 @@ public sealed class VendaHandlers(IVendaRepository vendas, ICaixaRepository caix
     {
         var venda = await AbertaAsync(c.VendaId, ct);
         if (!venda.Sucesso) return venda.Erro!;
+        if (venda.Valor.ExigirSalao() is { } entrega) return entrega;
         var destino = await vendas.SituacaoMesaAsync(c.MesaDestinoId, ct);
         if (!destino.Existe) return Erro.NaoEncontrado("Mesa de destino");
         if (destino.VendaId is not null) return Erro.Conflito("mesa_ocupada", "A mesa de destino está ocupada.");
@@ -290,7 +296,7 @@ public sealed class VendaHandlers(IVendaRepository vendas, ICaixaRepository caix
     {
         var travadas = await vendas.TravarAsync([c.VendaId, c.VendaDestinoId], ct);
         if (!travadas.TryGetValue(c.VendaId, out var origem) || !travadas.TryGetValue(c.VendaDestinoId, out var destino)) return Erro.NaoEncontrado("Mesa");
-        if (destino.ExigirAberta() is { } fechada) return fechada;
+        if ((destino.ExigirAberta() ?? destino.ExigirSalao() ?? origem.ExigirSalao()) is { } recusa) return recusa;
         var alteravel = origem.ItemAlteravel(c.ItemId);
         if (!alteravel.Sucesso) return alteravel.Erro!;
         var item = alteravel.Valor;
@@ -327,6 +333,7 @@ public sealed class VendaHandlers(IVendaRepository vendas, ICaixaRepository caix
     {
         var venda = await AbertaAsync(c.VendaId, ct);
         if (!venda.Sucesso) return venda.Erro!;
+        if (venda.Valor.ExigirSalao() is { } entrega) return entrega;
         await vendas.SolicitarContaAsync(c.VendaId, c.Solicitada, ct);
         return Nada.Valor;
     }
@@ -338,7 +345,7 @@ public sealed class VendaHandlers(IVendaRepository vendas, ICaixaRepository caix
         if (!aberta.Sucesso) return aberta.Erro!;
         var venda = aberta.Valor;
         if (await titulos.MeioAsync(c.MeioPagamentoId, ct) is not { } meio) return Erro.NaoEncontrado("Forma de pagamento");
-        if (venda.Saldo <= 0) return Erro.Regra("sem_saldo", "Esta mesa não tem saldo a pagar.");
+        if (venda.Saldo <= 0) return Erro.Regra("sem_saldo", "Não há saldo a pagar.");
 
         var valor = c.Valor ?? venda.Saldo;
         if (c.Itens is { Count: > 0 } itens)
@@ -347,7 +354,7 @@ public sealed class VendaHandlers(IVendaRepository vendas, ICaixaRepository caix
             if (!parcial.Sucesso) return parcial.Erro!;
             valor = parcial.Valor;
         }
-        if (valor > venda.Saldo) return Erro.Regra("acima_do_saldo", $"O valor é maior que o saldo da mesa (R$ {venda.Saldo:N2}).");
+        if (valor > venda.Saldo) return Erro.Regra("acima_do_saldo", $"O valor é maior que o saldo (R$ {venda.Saldo:N2}).");
         if (c.ValorEntregue is { } entregue && meio.Tipo == TipoMeioPagamento.DINHEIRO && entregue < valor)
             return Erro.Regra("valor_insuficiente", $"O valor entregue é menor que o total a pagar (R$ {valor:N2}).");
 
@@ -358,7 +365,7 @@ public sealed class VendaHandlers(IVendaRepository vendas, ICaixaRepository caix
         foreach (var item in c.Itens ?? []) await vendas.MarcarPagoAsync(item.ItemId, item.Quantidade, ct);
 
         var saldo = venda.Saldo - valor;
-        var fechar = saldo == 0 && c.FecharAoQuitar;
+        var fechar = saldo == 0 && c.FecharAoQuitar && venda.PodeEncerrar;
         if (fechar) await vendas.EncerrarAsync(c.VendaId, StatusVenda.FECHADA, venda.Total, ct);
         var troco = meio.Tipo == TipoMeioPagamento.DINHEIRO && c.ValorEntregue is { } e ? e - valor : 0;
         return new PagamentoRealizado(valor, troco, saldo, fechar);
@@ -368,6 +375,7 @@ public sealed class VendaHandlers(IVendaRepository vendas, ICaixaRepository caix
     {
         var venda = await AbertaAsync(c.VendaId, ct);
         if (!venda.Sucesso) return venda.Erro!;
+        if (venda.Valor.ExigirSalao() is { } entrega) return entrega;
         if (venda.Valor.Saldo > 0) return Erro.Regra("saldo_pendente", $"Falta receber R$ {venda.Valor.Saldo:N2} para fechar a mesa.");
         await vendas.EncerrarAsync(c.VendaId, venda.Valor.Total == 0 ? StatusVenda.CANCELADA : StatusVenda.FECHADA, venda.Valor.Total, ct);
         return Nada.Valor;

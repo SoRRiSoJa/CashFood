@@ -1,3 +1,4 @@
+using CashFood.Application.Privacidade;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -14,12 +15,14 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
 using Serilog;
+using Serilog.Core;
+using Serilog.Events;
 
 // Valores e datas nas mensagens de erro saem no formato brasileiro, qualquer que seja o locale do servidor.
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("pt-BR");
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSerilog((sp, c) => c.ReadFrom.Configuration(builder.Configuration).ReadFrom.Services(sp).Enrich.FromLogContext()
+builder.Services.AddSerilog((sp, c) => c.ReadFrom.Configuration(builder.Configuration).ReadFrom.Services(sp).Enrich.FromLogContext().Enrich.With<SemToken>()
     .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}"));
 
 builder.Services.AddApplication();
@@ -75,7 +78,11 @@ var app = builder.Build();
 await using (var escopo = app.Services.CreateAsyncScope())
     await escopo.ServiceProvider.GetRequiredService<Migrador>().ExecutarAsync();
 
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(o => o.GetMessageTemplateProperties = (http, _, ms, status) =>
+[
+    new("RequestMethod", new ScalarValue(http.Request.Method)), new("RequestPath", new ScalarValue(CaminhoSeguro.Mascarar(http.Request.Path))),
+    new("StatusCode", new ScalarValue(status)), new("Elapsed", new ScalarValue(ms))
+]);
 app.UseExceptionHandler();
 if (app.Configuration.GetValue<bool>("Swagger:Habilitado"))
 {
@@ -88,6 +95,15 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 await app.RunAsync();
+
+/// <summary>O caminho da requisição acompanha todo registro; sem isto, o endereço de acompanhamento do cliente iria junto.</summary>
+internal sealed class SemToken : ILogEventEnricher
+{
+    public void Enrich(LogEvent evento, ILogEventPropertyFactory fabrica)
+    {
+        if (evento.Properties.TryGetValue("RequestPath", out var v) && v is ScalarValue { Value: string caminho }) evento.AddOrUpdateProperty(new("RequestPath", new ScalarValue(CaminhoSeguro.Mascarar(caminho))));
+    }
+}
 
 internal sealed class BancoHealthCheck(NpgsqlDataSource fonte) : IHealthCheck
 {

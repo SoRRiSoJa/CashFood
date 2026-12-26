@@ -16,8 +16,8 @@ public sealed class VendaRepository(SessaoDb db, IUsuarioAtual usuario) : IVenda
     public async Task<VendaDto?> ObterAsync(long id, CancellationToken ct)
     {
         var venda = await db.ObterAsync<VendaCabecalho>("""
-            select v.id, v.mesa_id, m.numero as mesa, v.numero_pax, v.cliente_id, p.nome as cliente, v.status, v.aberta_em, v.conta_solicitada_em, v.fechada_em, u.login as usuario
-              from venda v join mesa m on m.id = v.mesa_id join usuario u on u.id = v.usuario_id left join pessoa p on p.id = v.cliente_id where v.id = @id
+            select v.id, v.canal, v.mesa_id, m.numero as mesa, v.numero_pax, v.taxa_entrega, v.cliente_id, p.nome as cliente, v.status, v.aberta_em, v.conta_solicitada_em, v.fechada_em, u.login as usuario
+              from venda v left join mesa m on m.id = v.mesa_id join usuario u on u.id = v.usuario_id left join pessoa p on p.id = v.cliente_id where v.id = @id
             """, new { id }, ct);
         if (venda is null) return null;
         var itens = await db.ListarAsync<VendaItemDto>("""
@@ -38,7 +38,7 @@ public sealed class VendaRepository(SessaoDb db, IUsuarioAtual usuario) : IVenda
         await db.ListarAsync<long>("select id from venda where id = any(@ids) order by id for update", new { ids }, ct);
         // Lido depois da trava: enxerga o que a transação concorrente acabou de confirmar.
         var vendas = await db.ListarAsync<Venda>("""
-            select v.id, v.mesa_id, v.caixa_id, v.cliente_id, v.status,
+            select v.id, v.canal, v.mesa_id, v.caixa_id, v.cliente_id, v.status, v.taxa_entrega, (select e.status from entrega e where e.venda_id = v.id) as status_entrega,
                    coalesce((select sum(t.valor_bruto) from titulo t where t.venda_id = v.id and t.status <> 'CANCELADO'), 0) as recebido
               from venda v where v.id = any(@ids)
             """, new { ids }, ct);
@@ -62,6 +62,10 @@ public sealed class VendaRepository(SessaoDb db, IUsuarioAtual usuario) : IVenda
     public Task<long> AbrirAsync(long mesaId, long caixaId, int numeroPax, long? clienteId, CancellationToken ct) => db.ValorAsync<long>("""
         insert into venda (mesa_id, caixa_id, numero_pax, cliente_id, usuario_id) values (@mesaId, @caixaId, @numeroPax, @clienteId, @usuarioId) returning id
         """, new { mesaId, caixaId, numeroPax, clienteId, usuarioId = usuario.Id }, ct);
+
+    public Task<long> AbrirEntregaAsync(long caixaId, decimal taxa, long clienteId, CancellationToken ct) => db.ValorAsync<long>("""
+        insert into venda (canal, caixa_id, numero_pax, taxa_entrega, cliente_id, usuario_id) values ('ENTREGA', @caixaId, 0, @taxa, @clienteId, @usuarioId) returning id
+        """, new { caixaId, taxa, clienteId, usuarioId = usuario.Id }, ct);
 
     public async Task<long> InserirItemAsync(long vendaId, long produtoId, decimal quantidade, decimal preco, string? observacao, IReadOnlyList<Escolha> escolhas, CancellationToken ct)
     {
