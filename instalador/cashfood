@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Comando do dia a dia do CashFood no Linux e no macOS. Criado pelo instalar.sh.
+# Compatível com o bash 3.2, o que vem no macOS.
+set -euo pipefail
+
+PASTA=${CASHFOOD_PASTA:?"Use o comando criado pelo instalador"}
+APP=${CASHFOOD_APP:-$PASTA/app}
+ENV="$PASTA/.env"
+COM_TELA=false # aberto pelo ícone: sem terminal, os avisos vão para a área de trabalho
+export DOCKER_CLI_HINTS=false
+
+ajuda() {
+  cat <<'TXT'
+Uso: cashfood [comando]
+
+  iniciar              liga o sistema e abre o navegador (é o padrão)
+  parar                desliga, mantendo os dados
+  situacao             mostra o que está no ar e o endereço
+  atualizar            baixa e instala a versão mais nova, com backup antes
+  backup               guarda uma cópia do banco agora
+  restaurar ARQUIVO    volta o banco para uma cópia
+  registros            mostra as mensagens do sistema, para investigar erros
+  desinstalar          remove o programa, mantendo os dados
+TXT
+}
+
+# ------------------------------------------------------------ apoio
+avisar() {
+  echo "$*"
+  if $COM_TELA; then
+    if command -v notify-send >/dev/null; then notify-send -i "$APP/CashFood.Web/wwwroot/icone.svg" CashFood "$*" || true
+    elif command -v osascript >/dev/null; then osascript -e 'on run a' -e 'display notification (item 1 of a) with title "CashFood"' -e 'end run' "$*" || true; fi
+  fi
+}
+falhar() {
+  echo "Erro: $*" >&2
+  if $COM_TELA; then
+    if command -v zenity >/dev/null; then zenity --error --title=CashFood --no-markup --text="$*" || true
+    elif command -v osascript >/dev/null; then osascript -e 'on run a' -e 'display alert "CashFood" message (item 1 of a)' -e 'end run' "$*" || true
+    else avisar "$*"; fi
+  fi
+  exit 1
+}
+ler() { sed -n "s/^$1=//p" "$ENV" | tail -1; }
+compor() { docker compose --project-directory "$APP" --env-file "$ENV" "$@"; }
+banco() { compor exec -T db "$@"; }
+endereco() {
+  local dominio; dominio=$(ler DOMINIO_EQUIPE)
+  if [ -n "$dominio" ]; then echo "https://$dominio"; else echo "http://localhost:$(ler WEB_PORTA)"; fi
+}
+
+no_grupo() { case " $1 " in *" docker "*) ;; *) return 1 ;; esac; }
+garantir_docker() {
+  docker info >/dev/null 2>&1 && return
+  if [ "$(uname)" = Darwin ]; then
+    avisar "Ligando o Docker…"; open -a Docker || falhar "O Docker Desktop não está instalado."
+  else
+    # Logo após a instalação, a sessão aberta ainda não sabe que o usuário entrou no grupo docker.
+    if [ -z "${CASHFOOD_GRUPO:-}" ] && ! no_grupo "$(id -nG)" && no_grupo "$(id -nG "$(id -un)")" && command -v sg >/dev/null; then
+      export CASHFOOD_GRUPO=1; exec sg docker -c "$(printf '%q ' "$0" "${ARGS[@]}")"
+    fi
+    systemctl is-active -q docker 2>/dev/null || { avisar "Ligando o Docker…"; systemctl start docker || true; }
+  fi
+  local n=0
+  until docker info >/dev/null 2>&1; do
+    n=$((n + 1)); [ $n -lt 90 ] || falhar "O Docker não respondeu. Confira se ele está ligado e se o seu usuário pode usá-lo."
+    sleep 2
+  done
+}
+
+esperar_web() {
+  local n=0
+  until curl -fsS -o /dev/null "http://127.0.0.1:$(ler WEB_PORTA)/Entrar" 2>/dev/null; do
+    n=$((n + 1)); [ $n -lt 60 ] || falhar "O sistema ligou, mas a tela não abriu. Veja: cashfood registros"
+    sleep 1
+  done
+}
+
+abrir_navegador() {
+  [ "$(ler CASHFOOD_MODO)" = desktop ] || return 0
+  if [ "$(uname)" = Darwin ]; then open "$(endereco)"
+  elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null; then xdg-open "$(endereco)" >/dev/null 2>&1 || true; fi
+}
+
+# ------------------------------------------------------------ backup
+pasta_backups() { local p; p=$(ler CASHFOOD_BACKUPS); echo "${p:-$PASTA/backups}"; }
+
+copiar_banco() { # $1 = nome do arquivo, sem extensão
+  local pasta arquivo; pasta=$(pasta_backups); arquivo="$pasta/$1.dump"
+  (umask 077; mkdir -p "$pasta") || return 1
+  # Só ganha o nome final depois de lido de volta: uma cópia pela metade nunca parece boa.
+  if (umask 077; banco pg_dump -U cashfood -Fc cashfood > "$arquivo.parcial") && banco pg_restore -l < "$arquivo.parcial" >/dev/null; then
+    mv "$arquivo.parcial" "$arquivo"
+  else rm -f "$arquivo.parcial"; return 1; fi
+  # Ficam as 10 mais novas. São dados pessoais: guardar para sempre não é opção.
+  ls -1t "$pasta"/cashfood-*.dump | tail -n +11 | while IFS= read -r velho; do rm -f "$velho"; done
+  echo "$arquivo"
+}
+
+backup_do_dia() {
+  local hoje; hoje="cashfood-$(date +%Y-%m-%d)"
+  [ -f "$(pasta_backups)/$hoje.dump" ] && return 0
+  copiar_banco "$hoje" >/dev/null || avisar "Não consegui guardar a cópia de segurança de hoje. Confira o espaço em disco e a pasta $(pasta_backups)."
+}
+
+# ------------------------------------------------------------ comandos
+subir() { compor up -d --no-build --remove-orphans --wait --wait-timeout 300; }
+
+iniciar() {
+  garantir_docker
+  $COM_TELA && avisar "Abrindo o CashFood…"
+  local saida
+  saida=$(subir 2>&1) || { echo "$saida" >&2; falhar "O sistema não ligou. Seus dados continuam guardados. Veja a causa com: cashfood registros"; }
+  esperar_web
+  abrir_navegador
+  echo "CashFood no ar em $(endereco)"
+  backup_do_dia
+}
+
+restaurar() {
+  local arquivo=${1:-} resposta
+  [ -f "$arquivo" ] || falhar "Informe o arquivo. As cópias ficam em $(pasta_backups)"
+  if [ "${2:-}" != --sim ]; then
+    printf 'O banco atual será trocado pelo conteúdo de %s. Digite RESTAURAR para continuar: ' "$arquivo"
+    read -r resposta < /dev/tty; [ "$resposta" = RESTAURAR ] || falhar "Nada foi alterado."
+  fi
+  garantir_docker
+  compor up -d --no-build --wait db >/dev/null 2>&1 || falhar "O banco não ligou."
+  banco pg_restore -l < "$arquivo" >/dev/null || falhar "O arquivo não é uma cópia válida. Nada foi alterado."
+  local antes; antes=$(copiar_banco "cashfood-antes-de-restaurar-$(date +%Y%m%d-%H%M%S)") || falhar "Não consegui guardar o banco atual. Nada foi alterado."
+  # Restaura ao lado e troca no fim: se algo der errado, o banco atual nem foi tocado.
+  banco dropdb -U cashfood --if-exists cashfood_restaurado
+  if ! { banco createdb -U cashfood cashfood_restaurado && banco pg_restore -U cashfood -d cashfood_restaurado --single-transaction < "$arquivo"; }; then
+    banco dropdb -U cashfood --if-exists cashfood_restaurado || true; falhar "A restauração falhou. O banco atual não foi alterado."
+  fi
+  compor stop api web >/dev/null 2>&1
+  banco dropdb -U cashfood --force cashfood && banco psql -q -U cashfood -d postgres -c 'alter database cashfood_restaurado rename to cashfood' \
+    || falhar "A troca do banco falhou. O banco anterior está em $antes"
+  subir >/dev/null 2>&1 || falhar "O banco foi restaurado, mas o sistema não ligou. Veja: cashfood registros"
+  echo "Pronto. O banco anterior foi guardado em $antes"
+  echo "Dados pessoais eliminados depois daquela cópia voltaram: repita as eliminações."
+}
+
+desinstalar() {
+  garantir_docker
+  compor down || falhar "Não consegui parar o sistema."
+  rm -f "$(ler CASHFOOD_COMANDO)"
+  local atalho; for atalho in "$(ler CASHFOOD_ATALHO)" "$(ler CASHFOOD_ATALHO2)"; do
+    case "$atalho" in *.desktop) rm -f "$atalho" ;; */CashFood.app) rm -rf "$atalho" ;; esac
+  done
+  cat <<TXT
+O programa foi removido. Seus dados continuam guardados:
+  banco      volume $(ler COMPOSE_PROJECT_NAME)_dados do Docker
+  senhas     $ENV
+  cópias     $(pasta_backups)
+Para voltar a usar, rode o instalador de novo.
+TXT
+}
+
+ARGS=("$@")
+principal() {
+  if [ "${1:-}" = --com-tela ]; then COM_TELA=true; shift; fi
+  [ -f "$ENV" ] || falhar "Instalação incompleta: falta $ENV"
+  case "${1:-iniciar}" in
+    iniciar) iniciar ;;
+    parar) garantir_docker; compor stop && echo "CashFood desligado. Seus dados estão guardados." ;;
+    situacao | status) garantir_docker; compor ps --format 'table {{.Service}}\t{{.Status}}'; echo "Endereço: $(endereco)" ;;
+    atualizar) exec bash "$APP/instalar.sh" --pasta "$PASTA" --baixar ;;
+    backup) garantir_docker; local feito; feito=$(copiar_banco "cashfood-$(date +%Y-%m-%d-%H%M%S)") || falhar "A cópia não foi feita. O sistema está ligado?"; echo "Cópia guardada em $feito" ;;
+    restaurar) shift; restaurar "$@" ;;
+    registros) garantir_docker; compor logs --tail 200 api web db ;;
+    desinstalar) desinstalar ;;
+    # Usados pelo instalador.
+    _montar) garantir_docker; compor build --pull ;;
+    _subir) garantir_docker; subir; esperar_web ;;
+    _copiar) garantir_docker; compor up -d --no-build --wait db >/dev/null 2>&1; copiar_banco "cashfood-antes-de-atualizar-$(date +%Y%m%d-%H%M%S)" ;;
+    _volume) garantir_docker; docker volume inspect "$2" >/dev/null 2>&1 ;;
+    ajuda | -h | --help) ajuda ;;
+    *) ajuda; exit 1 ;;
+  esac
+}
+principal "$@"
+exit

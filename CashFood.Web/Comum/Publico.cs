@@ -30,6 +30,8 @@ public sealed class PublicoOpcoes
     /// <summary>Endereço que o cliente e o entregador usam, como https://entregas.minhaloja.com.br. Vazio usa o da própria página.</summary>
     public string? Url { get; set; }
     public int Porta { get; set; } = 8081;
+    /// <summary>Ligue só quando a porta da equipe é alcançada apenas pelo proxy: ele passa a informar o endereço e o HTTPS de quem acessa.</summary>
+    public bool EquipeAtrasDeProxy { get; set; }
 
     public string Base(HttpRequest r) => string.IsNullOrWhiteSpace(Url) ? $"{r.Scheme}://{r.Host}" : Url.TrimEnd('/');
 }
@@ -40,13 +42,14 @@ public static class Publico
 
     public static bool PortaPublica(this HttpContext http) => http.Connection.LocalPort == http.RequestServices.GetRequiredService<PublicoOpcoes>().Porta;
 
-    /// <summary>Na porta pública há um proxy na frente, e só nela o endereço que ele informa é aceito.</summary>
+    /// <summary>O endereço que o proxy informa só é aceito onde há um proxy: na porta pública e, em servidor com domínio, na da equipe.</summary>
     public static void UsePortaPublica(this WebApplication app)
     {
         var encaminhados = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto, ForwardLimit = 1 };
         encaminhados.KnownIPNetworks.Clear();
         encaminhados.KnownProxies.Clear();
-        app.UseWhen(PortaPublica, a => a.UseForwardedHeaders(encaminhados));
+        var equipe = app.Services.GetRequiredService<PublicoOpcoes>().EquipeAtrasDeProxy;
+        app.UseWhen(http => equipe || http.PortaPublica(), a => a.UseForwardedHeaders(encaminhados));
     }
 
     public static void UsePaginasPublicas(this WebApplication app) => app.Use((http, proximo) =>

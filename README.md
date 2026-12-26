@@ -134,76 +134,50 @@ O sistema ajuda, mas parte das obrigações é da casa. Leia [LGPD: o que cabe �
 
 ## Instalar
 
-O Docker cuida de tudo: banco de dados, API e telas. Você não precisa instalar .NET nem PostgreSQL.
+Uma linha instala tudo, inclusive o Docker, se faltar. No fim aparecem o endereço, o usuário e a senha.
 
-### 1. Instale o Docker e o Git
-
-| Sistema | O que instalar |
-|---|---|
-| Windows ou macOS | [Docker Desktop](https://docs.docker.com/get-started/get-docker/) e [Git](https://git-scm.com/downloads). Abra o Docker Desktop e deixe-o aberto |
-| Linux | [Docker Engine](https://docs.docker.com/engine/install/) com o plugin Compose, e o Git |
-
-Para conferir, rode no terminal (no Windows, o PowerShell). Os dois comandos devem mostrar uma versão:
+**Linux e macOS** (no terminal)
 
 ```bash
-docker compose version
-git --version
+curl -fsSL https://raw.githubusercontent.com/SoRRiSoJa/CashFood/prd/instalar.sh | bash
 ```
 
-### 2. Baixe o CashFood
-
-```bash
-git clone -b prd https://github.com/SoRRiSoJa/CashFood.git
-cd CashFood
-```
-
-### 3. Crie o arquivo de configuração
-
-Ele se chama `.env`, fica na pasta do projeto e guarda as senhas. Os comandos abaixo criam o arquivo com segredos aleatórios. **Antes de colar, troque `minha-senha-123`** pela senha que você vai usar para entrar: 8 caracteres ou mais, só com letras, números e hífen.
-
-**Linux e macOS**
-
-```bash
-cat > .env <<EOF
-DB_SENHA=$(openssl rand -hex 24)
-JWT_CHAVE=$(openssl rand -hex 32)
-ADMIN_SENHA=minha-senha-123
-DEMO=true
-EOF
-```
-
-**Windows (PowerShell)**
+**Windows 10 e 11** (no PowerShell)
 
 ```powershell
-function Segredo { [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N') }
-@"
-DB_SENHA=$(Segredo)
-JWT_CHAVE=$(Segredo)
-ADMIN_SENHA=minha-senha-123
-DEMO=true
-"@ | Set-Content -Encoding ascii .env
+irm https://raw.githubusercontent.com/SoRRiSoJa/CashFood/prd/instalar.ps1 | iex
 ```
 
-`DEMO=true` carrega um restaurante de exemplo, com cardápio, fichas, clientes e 30 dias de vendas. É o melhor jeito de conhecer o sistema. Para começar vazio, use `DEMO=false`.
+A primeira vez baixa cerca de 1 GB. No Windows sem o Docker, o instalador pede para reiniciar o computador, abrir o Docker Desktop uma vez e rodar a mesma linha de novo.
 
-### 4. Ligue
+**Quer conhecer antes?** Instale com um restaurante de exemplo, com cardápio, fichas, clientes e 30 dias de vendas:
 
 ```bash
-docker compose up -d --build
+curl -fsSL https://raw.githubusercontent.com/SoRRiSoJa/CashFood/prd/instalar.sh | bash -s -- --demo
 ```
 
-Na primeira vez, o Docker baixa cerca de 1 GB, e o tempo depende da sua internet. O comando termina quando o sistema está no ar.
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SoRRiSoJa/CashFood/prd/instalar.ps1))) -Demo
+```
 
-### 5. Entre
+### No dia a dia
 
-Abra **http://localhost:5190** e entre com o usuário `admin` e a senha que você escolheu.
+- **Começar o dia:** clique no ícone **CashFood**. Ele liga o sistema e abre o navegador.
+- **Terminar o dia:** desligue o computador normalmente. Os dados ficam gravados no disco e continuam lá no dia seguinte.
+- **Cópia de segurança:** o ícone guarda uma por dia, e ficam as 10 mais novas. Elas estão no mesmo computador: use `--backups` com um pendrive ou outra pasta para se proteger de um disco com defeito.
 
-<details>
-<summary>Usar no tablet ou no celular</summary>
+### Opções
 
-Com o aparelho na mesma rede Wi-Fi, abra `http://IP-DO-COMPUTADOR:5190`. Para descobrir o IP, use `ipconfig` no Windows, `hostname -I` no Linux ou Ajustes > Rede no macOS. Se não abrir, libere a porta 5190 no firewall.
+| Linux e macOS | Windows | Para quê |
+|---|---|---|
+| `--demo` | `-Demo` | Restaurante de exemplo |
+| `--rede` | `-Rede` | Aceitar tablets e celulares da mesma rede. Sem ela, só este computador acessa |
+| `--senha SENHA` | `-Senha SENHA` | Escolher a senha do `admin` (8 ou mais caracteres) |
+| `--backups PASTA` | `-Backups PASTA` | Onde guardar as cópias do banco |
+| `--modo servidor` | `-Modo servidor` | Instalar em um servidor da empresa ou na nuvem |
+| `--dominio ENDERECO` | `-Dominio ENDERECO` | No servidor, atender com HTTPS em um domínio seu |
 
-</details>
+Rodar o instalador de novo atualiza o programa e mantém os dados. Todas as opções, a instalação em servidor e a manual estão na [instalação detalhada](docs/instalacao.md).
 
 ## Primeira venda em 5 passos
 
@@ -270,33 +244,29 @@ Cada pessoa vê só o que precisa: o **atendente** acessa Salão, Entregas (meno
 
 ## Comandos do dia a dia
 
-Rode dentro da pasta `CashFood`:
+O ícone basta para o uso normal. Para o resto, abra o terminal:
 
 | Para | Comando |
 |---|---|
-| Desligar, mantendo os dados | `docker compose down` |
-| Ligar de novo | `docker compose up -d` |
-| Ver se está tudo no ar | `docker compose ps` |
-| Ver mensagens de erro | `docker compose logs api` |
-| Atualizar para a versão nova | `git pull` e depois `docker compose up -d --build` |
+| Ligar e abrir o navegador | `cashfood` |
+| Desligar, mantendo os dados | `cashfood parar` |
+| Ver se está tudo no ar | `cashfood situacao` |
+| Atualizar, com cópia de segurança antes | `cashfood atualizar` |
+| Guardar uma cópia agora | `cashfood backup` |
+| Voltar para uma cópia | `cashfood restaurar ARQUIVO` |
+| Ver mensagens de erro | `cashfood registros` |
+| Remover o programa, mantendo os dados | `cashfood desinstalar` |
 
-Antes de atualizar, [faça um backup](docs/instalacao.md#backup-e-restauração).
-
-**Terminou de testar e quer começar com o seu restaurante?** Troque para `DEMO=false` no `.env` e recrie o banco. ⚠️ O primeiro comando **apaga todos os dados**:
-
-```bash
-docker compose down -v
-docker compose up -d
-```
+**Instalou com o exemplo e quer começar com o seu restaurante?** Veja [Sair da demonstração](docs/instalacao.md#sair-da-demonstração).
 
 ## Problemas comuns
 
 | O que aparece | O que fazer |
 |---|---|
-| `Cannot connect to the Docker daemon` | Abra o Docker Desktop. No Linux, `sudo systemctl start docker` |
-| `permission denied` no Linux | Use `sudo` antes do comando ou [adicione seu usuário ao grupo docker](https://docs.docker.com/engine/install/linux-postinstall/) |
-| `defina DB_SENHA no arquivo .env` | O `.env` não existe na pasta atual. Refaça o passo 3 |
-| `port is already allocated` | Outro programa usa a porta. Acrescente `WEB_PORTA=5191` ao `.env`, ligue de novo e abra http://localhost:5191 |
+| `cashfood: command not found` | Abra um terminal novo. Se continuar, use o caminho completo mostrado no fim da instalação |
+| "O Docker não respondeu" | Abra o Docker Desktop e veja se ele pede alguma confirmação. No Linux, `sudo systemctl start docker` |
+| "A porta já está em uso" | Escolha outra, como `--porta 5191` |
+| "Já existe um banco do CashFood" | Há uma instalação anterior. Siga [Trazer uma instalação manual](docs/instalacao.md#trazer-uma-instalação-manual) |
 | A senha do `admin` não entra | `ADMIN_SENHA` só vale na primeira vez que o sistema liga. Depois, a senha muda em **Ajustes > Usuários** |
 | "O caixa está fechado" no salão | Abra o turno em **Caixa** |
 | "Estoque insuficiente" ao lançar | Falta ingrediente. Dê entrada por nota ou corrija em **Estoque > Saldos > Ajustar** |
@@ -312,7 +282,8 @@ Não resolveu? [Abra uma issue](https://github.com/SoRRiSoJa/CashFood/issues) co
 - A busca na SEFAZ exige certificado digital A1 e foi testada com uma SEFAZ simulada, não com um certificado real. A SEFAZ não localiza notas pelo número: a busca por número vale para as notas que o CashFood já recebeu dela.
 - A conciliação lê arquivos OFX que você baixa do banco. Não há conexão direta com o banco.
 - O sistema guarda dados pessoais de clientes, entregadores e funcionários. Preencha o contato em **Ajustes > Estabelecimento** e leia [LGPD: o que cabe à casa](docs/lgpd.md).
-- Para acessar de fora da rede local, coloque HTTPS na frente do sistema. Veja a [instalação detalhada](docs/instalacao.md).
+- Para acessar de fora da rede local, use o modo servidor com um domínio, que liga o HTTPS. Veja [Em um servidor](docs/instalacao.md#em-um-servidor).
+- No Windows e no macOS, o sistema usa o Docker Desktop, gratuito para empresas com menos de 250 funcionários **e** receita anual abaixo de US$ 10 milhões.
 
 ## Para desenvolvedores
 
