@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../CashFood.API/CashFood.API.csproj" />
+    <!-- O apelido separa o Program e o cliente Refit do Web dos que já existem aqui. -->
+    <ProjectReference Include="../CashFood.Web/CashFood.Web.csproj" Aliases="web" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
