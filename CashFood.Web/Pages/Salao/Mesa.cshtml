@@ -30,7 +30,7 @@
         {
             <p class="vazio">Nada lançado ainda. Escolha os produtos no cardápio.</p>
         }
-        <partial name="_Itens" model="(Model, true, outras.Count > 0)" />
+        <partial name="_Itens" model="((ComandaModel)Model, true, outras.Count > 0)" />
         <dl class="totais">
             <div><dt>Total</dt><dd>@Model.Venda.Total.Moeda()</dd></div>
             @foreach (var p in Model.Venda.Pagamentos) { <div class="pago"><dt>Pago: @p.MeioPagamento@(p.Parcelas > 1 ? $" em {p.Parcelas}x" : "")</dt><dd>− @p.Valor.Moeda()</dd></div> }
