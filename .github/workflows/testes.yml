@@ -1,0 +1,33 @@
+name: Testes
+
+on:
+  pull_request:
+    branches: [prd]
+  push:
+    branches: [test]
+
+permissions:
+  contents: read
+
+# Um envio novo cancela a verificação do anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Compilar e testar
+    runs-on: ubuntu-latest # já traz o Docker, que os testes usam para o PostgreSQL
+    timeout-minutes: 20
+    steps:
+      # Ações fixadas pelo commit: uma versão trocada na origem não entra sozinha.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Compilar
+        run: dotnet build --configuration Release
+      - name: Testar
+        run: dotnet test --configuration Release --no-build

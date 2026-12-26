@@ -32,6 +32,7 @@ namespace CashFood.Tests.Integracao;
 public sealed partial class TelasTests
 {
     private static readonly HttpMethod Post = HttpMethod.Post, Put = HttpMethod.Put;
+    private static DateOnly Hoje => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "America/Sao_Paulo"));
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -102,7 +103,7 @@ public sealed partial class TelasTests
 
         // Extrato: uma linha com sugestão, uma sem e uma conciliada.
         var conta = await api.SqlAsync<long>("select id from conta_corrente where not conta_caixa limit 1");
-        var hoje = await api.SqlAsync<DateOnly>("select current_date");
+        var hoje = Hoje;
         var pix = await api.SqlAsync<long>("select id from meio_pagamento where tipo = 'PIX' limit 1");
         foreach (var (nome, valor) in ((string, decimal)[])[("Fornecedor A", 81.11m), ("Fornecedor B", 82.22m)])
             await http.EnviarAsync<int>(Post, "titulos", new LancarTitulo(TipoTitulo.PAGAR, pix, nome, "Teste", null, hoje, valor, 0, 0));
@@ -190,7 +191,7 @@ public sealed partial class TelasTests
     {
         var previa = await http.ObterAsync<PreviaImportacao>($"notas/importacoes/{importacao}");
         return await http.EnviarAsync<long>(Post, $"notas/importacoes/{importacao}/confirmar",
-            new ConfirmarImportacao(importacao, DateOnly.FromDateTime(DateTime.UtcNow), meio, previa.Nota.Duplicatas, null, [new VinculoItem(1, produto, null, 1, 10)]));
+            new ConfirmarImportacao(importacao, Hoje, meio, previa.Nota.Duplicatas, null, [new VinculoItem(1, produto, null, 1, 10)]));
     }
 
     /// <summary>O entregador tem a própria tela, e quem já entrou não vê a de login: as duas são abertas à parte.</summary>

@@ -329,7 +329,7 @@ Sql                      migrations e seeds em SQL puro
 ```
 
 - Swagger: http://localhost:5180/swagger
-- Testes: `dotnet test` (precisa do SDK do .NET 11 e do Docker)
+- Testes: `dotnet test` (precisa do SDK do .NET 11 e do Docker). O GitHub também os roda a cada envio para `test` e a cada pull request para `prd`
 - [Arquitetura](docs/arquitetura.md) · [Modelo de dados](docs/modelo-de-dados.md) · [Requisitos da ERS](docs/rastreabilidade.md) · [Rodar sem Docker](docs/instalacao.md#desenvolvimento-sem-docker-para-a-aplicação)
 - Especificação de requisitos: [ERS 2.3, versão atual (PDF)](docs/ers/ERS-CashFood-2.3.pdf) · [ERS original de 2017 (PDF)](docs/ers/ERS-CashFood-1.0-original-2017.pdf)
 - [Fonte da ERS](docs/ers/fonte/README.md): como editar e gerar o PDF
