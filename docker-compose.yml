@@ -22,13 +22,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    # Tempo para o banco gravar tudo e fechar quando o computador é desligado.
+    stop_grace_period: 1m
     restart: unless-stopped
 
   api:
     build:
       context: .
       args: { PROJETO: CashFood.API }
-    image: cashfood/api
+    image: ${COMPOSE_PROJECT_NAME:-cashfood}/api
     logging: *registros
     depends_on:
       db: { condition: service_healthy }
@@ -55,7 +57,7 @@ services:
     build:
       context: .
       args: { PROJETO: CashFood.Web }
-    image: cashfood/web
+    image: ${COMPOSE_PROJECT_NAME:-cashfood}/web
     logging: *registros
     depends_on:
       api: { condition: service_healthy }
@@ -65,25 +67,40 @@ services:
       # 8080 atende a equipe; 8081, só o celular do entregador e o link do cliente.
       ASPNETCORE_HTTP_PORTS: 8080;8081
       Publico__Url: ${PUBLICO_URL:-}
+      Publico__EquipeAtrasDeProxy: ${EQUIPE_ATRAS_DE_PROXY:-false}
       Mapa__Url: ${MAPA_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
     ports:
-      - "${WEB_PORTA:-5190}:8080"
+      - "${WEB_ENDERECO:-0.0.0.0}:${WEB_PORTA:-5190}:8080"
       - "127.0.0.1:${PUBLICO_PORTA:-5195}:8081"
     volumes:
       - chaves:/chaves
     restart: unless-stopped
 
-  # Publica a porta 8081 na internet com HTTPS automático: docker compose --profile internet up -d
+  # HTTPS automático. DOMINIO publica só as entregas (8081); DOMINIO_EQUIPE, o sistema todo (8080).
+  # docker compose --profile internet up -d
   internet:
     image: caddy:2
     logging: *registros
     profiles: [internet]
     depends_on: [web]
-    command: caddy reverse-proxy --from ${DOMINIO:-localhost} --to web:8081
+    configs:
+      - source: caddy
+        target: /etc/caddy/Caddyfile
     ports: ["80:80", "443:443"]
     volumes:
       - certificados:/data
     restart: unless-stopped
+
+configs:
+  caddy:
+    content: |
+      ${DOMINIO:-localhost} {
+        reverse_proxy web:8081
+      }
+      ${DOMINIO_EQUIPE:-http://equipe.invalid} {
+        header Strict-Transport-Security max-age=31536000
+        reverse_proxy web:8080
+      }
 
 volumes:
   dados:

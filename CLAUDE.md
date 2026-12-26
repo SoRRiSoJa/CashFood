@@ -15,6 +15,7 @@ ERP para restaurantes e lanchonetes, reescrito em C#/.NET 11 a partir da ERS "ER
 | Migrations | SQL puro em `Sql/`, embarcado na Infrastructure e aplicado na subida da API | Scripts legíveis e versionados, sem EF |
 | Containers | `db`, `api`, `web` e, no perfil `internet`, Caddy | O documento pede db e api; o frontend precisa do seu; o entregador precisa de HTTPS |
 | HTTP | Refit para toda conexão, interna ou externa | Decisão do dono do projeto. Não usar `HttpClient` direto |
+| Implantação | Desktop por padrão, servidor por parâmetro (`instalar.sh` e `instalar.ps1`) | O produto é um desktop com o navegador como interface; o mesmo código serve nuvem e on-premises |
 | Mapa | Leaflet embarcado e imagens do OpenStreetMap | Sem chave nem custo; `MAPA_URL` troca o fornecedor |
 
 ## Escopo (referências da ERS)
@@ -106,6 +107,14 @@ Convenções:
 - Linhas de produto alteradas em estoque são travadas em ordem de id (`FOR UPDATE`) para evitar deadlock.
 - Migration aplicada não se edita; cria-se outra. O migrator confere o hash.
 - Domínio em português; banco em snake_case.
+
+## Instalador
+
+`instalar.sh`/`instalar.ps1` são baixados de `prd` e rodados por `curl | bash` e `irm | iex`; `instalador/cashfood` e `instalador/cashfood.ps1` são o comando do dia a dia. Mudou um, mude o par.
+- Bash compatível com o 3.2 (macOS). PowerShell compatível com o 5.1: `instalar.ps1` sem BOM e sem `exit`; os outros `.ps1` com BOM.
+- Rodar de novo atualiza e nunca apaga dados. Banco sem o `.env` dele: recusar, não criar outro por cima.
+- Restauração e atualização preparam ao lado e só trocam no fim.
+- `instalador/testes/ciclo.sh bash|pwsh` testa a vida inteira com Docker real; o GitHub também testa em Windows e macOS, com Docker simulado.
 
 ## Etapas
 

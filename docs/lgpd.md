@@ -43,7 +43,7 @@ Alguns desses serviços ficam fora do Brasil. Peça ao advogado que avalie a tra
 3. Conferir a identidade de quem pede para ver ou eliminar dados.
 4. Dar um usuário a cada pessoa e inativar quem sai.
 5. Usar uma rede Wi-Fi da equipe, separada da dos clientes. Na rede local, o sistema responde sem HTTPS.
-6. Guardar cópias de segurança cifradas e apagar as antigas. **Uma cópia restaurada traz de volta o que foi eliminado:** repita as eliminações feitas depois dela.
+6. Guardar cópias de segurança em lugar protegido. O CashFood faz uma por dia e mantém as 10 mais novas, **sem cifrar**: use disco cifrado (BitLocker, FileVault ou LUKS), também no pendrive, e apague as que copiou para outros lugares. **Uma cópia restaurada traz de volta o que foi eliminado:** repita as eliminações feitas depois dela.
 7. Não anotar saúde, religião ou opiniões em campos de observação.
 8. Apagar os arquivos de dados baixados depois de entregá-los.
 

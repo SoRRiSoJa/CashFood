@@ -1,0 +1,53 @@
+name: Instalador
+
+on:
+  pull_request:
+    branches: [prd]
+    paths: &arquivos [instalar.sh, instalar.ps1, 'instalador/**', docker-compose.yml, Dockerfile, .github/workflows/instalador.yml]
+  push:
+    branches: [test]
+    paths: *arquivos
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux, script ${{ matrix.tipo }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tipo: [bash, pwsh]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: instalador/testes/ciclo.sh ${{ matrix.tipo }}
+        env:
+          REINICIAR_DOCKER: 1
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File instalador/testes/windows.ps1
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: instalador/testes/macos.sh
