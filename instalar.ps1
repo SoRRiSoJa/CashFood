@@ -134,12 +134,12 @@ param(
         else {
             $retomada = Test-Path $arquivoEnv
             if (-not $retomada) { Gravar 'COMPOSE_PROJECT_NAME' $nome; Gravar 'CASHFOOD_PRONTO' 'nao' }
-            if (-not (Cashfood $novo '_docker')) { if (-not $retomada) { Remove-Item $arquivoEnv }; throw 'O Docker não está respondendo.' }
+            if (-not (Cashfood $novo '_docker')) { if (-not $retomada) { Remove-Item $arquivoEnv -Force }; throw 'O Docker não está respondendo.' }
             if ($retomada) { Cashfood $novo 'parar' (Join-Path $Pasta 'instalacao.log') | Out-Null } # solta as portas que são nossas
             else {
                 # Sem o .env antigo, o banco que já existe não abre. Melhor parar do que criar outro por cima.
                 if (Docker5 { docker volume inspect "${nome}_dados" }) {
-                    Remove-Item $arquivoEnv
+                    Remove-Item $arquivoEnv -Force
                     throw "Já existe um banco do CashFood neste computador (volume ${nome}_dados), mas não o arquivo de senhas dele. Copie o .env da instalação antiga para $arquivoEnv e rode de novo. Nada foi alterado."
                 }
                 Gravar 'DB_SENHA' (Segredo 24); Gravar 'JWT_CHAVE' (Segredo 32); Gravar 'ADMIN_SENHA' $(if ($Senha) { $Senha } else { Segredo 6 })
@@ -188,8 +188,11 @@ param(
         $apps = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps' # já faz parte do PATH no Windows 10 e 11
         if (Test-Path $apps) {
             $comando = Join-Path $apps "$nome.cmd"
-            $curta = $Pasta.Replace($env:LOCALAPPDATA, '%LOCALAPPDATA%')
-            Set-Content $comando -Encoding Oem -Value "@powershell -NoProfile -ExecutionPolicy Bypass -File `"$curta\app\instalador\cashfood.ps1`" %*"
+            # A pasta pode ter acento (C:\Users\João), e a página de código do terminal varia: lê a linha como UTF-8 e devolve a original.
+            $linhas = '@echo off', 'setlocal', 'for /f "tokens=2 delims=:" %%a in (''chcp'') do set "CF_PAGINA=%%a"', 'chcp 65001 >nul',
+                "set `"CF_PASTA=$($Pasta.Replace('%', '%%'))`"", 'chcp %CF_PAGINA% >nul',
+                'powershell -NoProfile -ExecutionPolicy Bypass -File "%CF_PASTA%\app\instalador\cashfood.ps1" %* & exit /b'
+            [IO.File]::WriteAllText($comando, ($linhas -join "`r`n") + "`r`n", $utf8)
             Gravar 'CASHFOOD_COMANDO' $comando
         }
         Passo 'Ligando'
